@@ -30,16 +30,16 @@
     },
     {
       "id": "laghetto-di-campo-felice",
-      "nome": "Laghetto di Campo Felice",
-      "nomeEn": "Campo Felice Pond",
+      "nome": "Laghetto artificiale di Campo Felice",
+      "nomeEn": "Campo Felice Artificial Lake",
       "categoria": "Lago",
       "categoriaEn": "Alpine Pond",
       "gruppo": "natura",
-      "osm": "way/474593050",
-      "lat": 42.2191544,
-      "lon": 13.4495819,
-      "descrizione": "Piccolo specchio d'acqua nella piana di Campo Felice, sul lato nord-occidentale rispetto alla base degli impianti.",
-      "descrizioneEn": "Small mountain pond on the Campo Felice plateau, northwest of the ski resort base."
+      "osm": "way/83174784",
+      "lat": 42.212127,
+      "lon": 13.454325,
+      "descrizione": "Bacino artificiale a valle, accanto al parcheggio e alla prima rotonda d'ingresso alla stazione sciistica di Campo Felice.",
+      "descrizioneEn": "Artificial basin in the lower area, beside the parking area and the first roundabout at the entrance to the Campo Felice ski resort."
     },
     {
       "id": "brecciara",
