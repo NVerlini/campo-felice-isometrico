@@ -1,0 +1,975 @@
+:root {
+  --bg: #d4dfe6;
+  --panel: rgba(248, 250, 252, 0.92);
+  --panel-border: rgba(44, 74, 94, 0.16);
+  --ink: #1b2a36;
+  --muted: #526575;
+  --accent: #24639c;
+  --accent-soft: rgba(36, 99, 156, 0.12);
+  --shadow: 0 8px 24px rgba(17, 34, 48, 0.14);
+  --radius: 14px;
+  --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  overscroll-behavior: none;
+}
+
+#app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+#mappa {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  background: var(--bg);
+}
+
+#mappa:active {
+  cursor: grabbing;
+}
+
+#mappa:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+#tessere {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: filter 0.8s ease;
+}
+
+#app[data-luce="alba"] #tessere {
+  filter: sepia(0.14) saturate(1.08) brightness(0.96) hue-rotate(-6deg);
+}
+
+#app[data-luce="tramonto"] #tessere {
+  filter: sepia(0.22) saturate(1.16) brightness(0.90) hue-rotate(-12deg);
+}
+
+#app[data-luce="notte"] #tessere {
+  filter: brightness(0.62) contrast(1.08) saturate(0.78) hue-rotate(12deg);
+}
+
+.tile {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+  image-rendering: auto;
+  will-change: transform;
+}
+
+#pins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translate(-50%, -100%);
+  pointer-events: auto;
+  touch-action: manipulation;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px 4px 6px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  background: rgba(27, 42, 54, 0.86);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(15, 28, 40, 0.28);
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+
+.pin:hover,
+.pin:focus-visible,
+.pin.attivo {
+  background: var(--accent);
+  z-index: 20;
+  transform: translate(-50%, -108%) scale(1.06);
+  outline: none;
+}
+
+.pin.compatto {
+  padding: 5px;
+  gap: 0;
+}
+
+.pin.compatto .pin-lbl {
+  display: none;
+}
+
+.pin.compatto:hover .pin-lbl,
+.pin.compatto:focus-visible .pin-lbl,
+.pin.attivo .pin-lbl {
+  display: inline;
+}
+
+.pin.compatto:hover,
+.pin.compatto:focus-visible,
+.pin.attivo {
+  padding: 4px 8px 4px 6px;
+  gap: 5px;
+}
+
+.pin-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.pin[data-gruppo="stazione"] .pin-dot { background: #38bdf8; }
+.pin[data-gruppo="cime"] .pin-dot { background: #f8fafc; }
+.pin[data-gruppo="natura"] .pin-dot { background: #4ade80; }
+.pin[data-gruppo="collegamenti"] .pin-dot { background: #fbbf24; }
+.pin[data-gruppo="cultura"] .pin-dot { background: #f472b6; }
+
+.pannello {
+  background: var(--panel);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+/* Testata */
+#testata {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  width: min(310px, calc(100vw - 24px));
+  padding: 10px 12px;
+  z-index: 30;
+}
+
+.titolo-riga {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+#titolo-sito {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+#sottotitolo-sito {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.azioni-testata {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+button {
+  font-family: inherit;
+  touch-action: manipulation;
+}
+
+.btn-icona,
+.btn-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--panel-border);
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.btn-icona {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  font-size: 18px;
+}
+
+.btn-pill {
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.btn-icona:hover,
+.btn-pill:hover {
+  background: #fff;
+}
+
+#pannello-cerca {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--panel-border);
+}
+
+#input-cerca {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--panel-border);
+  background: #fff;
+  color: var(--ink);
+  font-size: 13.5px;
+}
+
+#filtri {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.chip {
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--panel-border);
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip.attivo {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+#lista-luoghi {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+#lista-luoghi li button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+#lista-luoghi li button:hover {
+  background: var(--accent-soft);
+}
+
+#lista-luoghi .q {
+  font-size: 11px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+/* Meteo compatto */
+#meteo {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 30;
+  max-width: calc(100vw - 24px);
+}
+
+#meteo-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.meteo-sintesi {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sep {
+  color: var(--muted);
+  opacity: 0.6;
+}
+
+#orologio-roma {
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.meteo-freccia {
+  font-size: 11px;
+  color: var(--muted);
+  transition: transform 0.18s ease;
+}
+
+#meteo-toggle[aria-expanded="true"] .meteo-freccia {
+  transform: rotate(180deg);
+}
+
+#meteo-dettagli {
+  padding: 0 12px 11px;
+  border-top: 1px solid var(--panel-border);
+  min-width: 240px;
+}
+
+.meteo-griglia {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  padding-top: 9px;
+}
+
+.meteo-griglia .etichetta {
+  display: block;
+  font-size: 10.5px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.meteo-griglia strong {
+  font-size: 13px;
+}
+
+.meteo-fonte {
+  margin: 8px 0 0;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+/* Controlli zoom */
+#controlli {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 30;
+}
+
+.btn-mappa {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  touch-action: manipulation;
+}
+
+.btn-mappa:hover {
+  background: #fff;
+}
+
+/* Legenda */
+#legenda {
+  position: fixed;
+  right: max(62px, calc(env(safe-area-inset-right) + 54px));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  padding: 10px 13px;
+  width: 230px;
+  z-index: 30;
+}
+
+#legenda h2 {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+
+#legenda ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+}
+
+#legenda li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.swatch {
+  width: 18px;
+  height: 5px;
+  border-radius: 3px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.swatch.blu { background: #2c7ee8; }
+.swatch.rossa { background: #d63638; }
+.swatch.nera { background: #242a32; }
+.swatch.ambra { background: #e08e26; }
+.swatch.impianto { background: #262e38; height: 2px; }
+.swatch.galleria { background: repeating-linear-gradient(90deg, #37404a 0 5px, transparent 5px 8px); height: 3px; }
+
+.crediti-legenda {
+  margin: 9px 0 0;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+/* Scheda luogo */
+#scheda {
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  width: min(350px, calc(100vw - 74px));
+  padding: 13px 14px;
+  z-index: 35;
+}
+
+.scheda-testa {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+#scheda-nome {
+  margin: 5px 0 0;
+  font-size: 16.5px;
+  line-height: 1.2;
+}
+
+.scheda-meta {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.scheda-desc {
+  margin: 8px 0 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.scheda-piede {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  border-top: 1px solid var(--panel-border);
+  padding-top: 8px;
+}
+
+.coord {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+#scheda-osm {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+#scheda-osm:hover {
+  text-decoration: underline;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 680px) {
+  #testata {
+    width: calc(100vw - 24px);
+    padding: 8px 10px;
+  }
+
+  #meteo {
+    top: calc(max(12px, env(safe-area-inset-top)) + 62px);
+    right: max(12px, env(safe-area-inset-right));
+  }
+
+  #meteo-toggle {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  .pin {
+    font-size: 10.5px;
+    padding: 3.5px 7px 3.5px 5px;
+  }
+
+  #scheda {
+    width: calc(100vw - 72px);
+    padding: 11px 12px;
+  }
+}
+
+
+/* === Aggiornamenti Meteo compatto 2 righe, Webcam pin & card, Guida a tab === */
+#meteo-toggle {
+  gap: 10px;
+  text-align: left;
+}
+.meteo-righe {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.25;
+}
+.meteo-riga-1 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.meteo-riga-2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--testo-m);
+}
+.meteo-pill {
+  background: rgba(16, 122, 74, 0.14);
+  color: #0f6b40;
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.meteo-pill.chiuso {
+  background: rgba(185, 28, 28, 0.12);
+  color: #991b1b;
+}
+#meteo-dettagli {
+  max-height: min(68vh, 480px);
+  overflow-y: auto;
+}
+.meteo-sez {
+  padding-top: 8px;
+  margin-top: 8px;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+}
+.meteo-sez:first-child {
+  padding-top: 0;
+  margin-top: 0;
+  border-top: none;
+}
+.meteo-sez h3, .meteo-sez summary {
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--testo-m);
+  margin: 0 0 6px;
+  font-weight: 700;
+}
+.meteo-sez summary {
+  cursor: pointer;
+  user-select: none;
+}
+.meteo-linea {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.meteo-link-riga {
+  display: flex;
+  gap: 12px;
+  margin-top: 6px;
+  font-size: 12px;
+}
+.meteo-link-riga a {
+  color: #0e7490;
+  text-decoration: none;
+  font-weight: 600;
+}
+.meteo-link-riga a:hover { text-decoration: underline; }
+
+/* Clima ERA5 */
+.clima-box {
+  margin-top: 6px;
+  font-size: 11.5px;
+}
+.clima-riepilogo {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.clima-riepilogo div {
+  background: rgba(15, 23, 42, 0.04);
+  border-radius: 8px;
+  padding: 5px 6px;
+  text-align: center;
+}
+.clima-riepilogo span { display: block; font-size: 10px; color: var(--testo-m); }
+.clima-riepilogo strong { font-size: 12.5px; }
+.clima-tabella {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+.clima-tabella th, .clima-tabella td {
+  padding: 3px 4px;
+  text-align: right;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+}
+.clima-tabella th:first-child, .clima-tabella td:first-child { text-align: left; font-weight: 600; }
+
+/* Pin Webcam sulla mappa */
+.pin.webcam {
+  background: rgba(14, 116, 144, 0.94);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.92);
+}
+.pin.webcam .pin-dot {
+  display: none;
+}
+.pin.webcam .pin-cam-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.pin.webcam.attivo {
+  background: #083344;
+  transform: translate(-50%, -100%) scale(1.08);
+}
+.btn-mappa-cam {
+  color: #0e7490;
+}
+
+/* Scheda Webcam */
+#scheda-webcam {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  width: min(390px, calc(100vw - 80px));
+  z-index: 35;
+  padding: 14px;
+}
+.badge-cam {
+  background: rgba(14, 116, 144, 0.14);
+  color: #0e7490;
+}
+.wc-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0f172a;
+  margin: 8px 0;
+}
+.wc-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.wc-fallback[hidden] { display: none; }
+.wc-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  text-align: center;
+  color: #e2e8f0;
+  font-size: 12.5px;
+}
+.wc-azioni {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.btn-azione {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--testo);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.btn-azione-prim {
+  background: #0e7490;
+  border-color: #0e7490;
+  color: #fff;
+}
+
+/* Pannello Guida & Webcam */
+#guida {
+  position: fixed;
+  right: 70px;
+  bottom: 16px;
+  width: min(420px, calc(100vw - 88px));
+  max-height: min(76vh, 600px);
+  display: flex;
+  flex-direction: column;
+  z-index: 36;
+  padding: 14px;
+}
+#guida[hidden] { display: none; }
+.guida-testa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.guida-testa h2 { margin: 0; font-size: 16px; }
+.guida-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+  overflow-x: auto;
+}
+.guida-tab {
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--testo);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+.guida-tab.attiva {
+  background: #0f172a;
+  color: #fff;
+  border-color: #0f172a;
+}
+.guida-corpo {
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.guida-intro {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  color: var(--testo-m);
+  line-height: 1.4;
+}
+.guida-nota {
+  margin: 10px 0 0;
+  font-size: 11.5px;
+  color: var(--testo-m);
+}
+.guida-nota a { color: #0e7490; font-weight: 600; text-decoration: none; }
+
+.webcam-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.wc-card {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  padding: 0;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.9);
+  cursor: pointer;
+  color: var(--testo);
+}
+.wc-card img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: #1e293b;
+  display: block;
+}
+.wc-card-info {
+  padding: 6px 8px;
+}
+.wc-card-info strong {
+  display: block;
+  font-size: 11.5px;
+  line-height: 1.25;
+}
+.wc-card-info span {
+  font-size: 10.5px;
+  color: var(--testo-m);
+}
+
+.swatch.cam { background: #0e7490; }
+.legenda-lista { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; font-size: 12.5px; }
+.legenda-lista li { display: flex; align-items: center; gap: 8px; }
+
+.sentieri-lista {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.sentiero-btn {
+  width: 100%;
+  text-align: left;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 10px;
+  padding: 8px 10px;
+  cursor: pointer;
+  color: var(--testo);
+}
+.sentiero-btn:hover { border-color: #0e7490; }
+.sentiero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.sentiero-ref {
+  background: #b91c1c;
+  color: #fff;
+  font-weight: 700;
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+.sentiero-stats {
+  font-size: 11px;
+  color: var(--testo-m);
+  font-weight: 600;
+}
+.sentiero-titolo {
+  font-size: 12.5px;
+  font-weight: 600;
+  margin: 4px 0 2px;
+}
+.sentiero-desc {
+  font-size: 11.5px;
+  color: var(--testo-m);
+  margin: 0;
+  line-height: 1.35;
+}
+
+.info-box {
+  background: rgba(15, 23, 42, 0.04);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.info-box h3 { margin: 0 0 6px; font-size: 13px; }
+.info-box p { margin: 0; }
+.info-lista { margin: 0; padding-left: 16px; display: grid; gap: 5px; }
+.info-sicurezza { background: rgba(185, 28, 28, 0.07); border: 1px solid rgba(185, 28, 28, 0.16); }
+
+@media (max-width: 680px) {
+  #scheda-webcam {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    width: auto;
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+  #guida {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    width: auto;
+    max-height: 72vh;
+  }
+  .webcam-grid {
+    grid-template-columns: 1fr;
+  }
+}

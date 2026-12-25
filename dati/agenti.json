@@ -1,0 +1,38 @@
+{
+  "progetto": "Campo Felice Isometrico",
+  "autore": "Nicola Verlini",
+  "licenza": "MIT",
+  "territorio": {
+    "localita": "Campo Felice",
+    "comune": "Rocca di Cambio",
+    "provincia": "L'Aquila",
+    "regione": "Abruzzo",
+    "parco": "Parco Naturale Regionale Sirente-Velino"
+  },
+  "datiStatici": {
+    "area": "dati/area.json",
+    "luoghi": "dati/luoghi.json",
+    "webcam": "dati/webcam.json",
+    "sentieri": "dati/sentieri.json"
+  },
+  "conteggi": {
+    "luoghi": 19,
+    "webcam": 11,
+    "sentieriCai": 8
+  },
+  "mcp": {
+    "nome": "campo-felice-isometrico-mcp",
+    "solaLettura": true,
+    "tools": [
+      "cerca_luoghi",
+      "dettaglio_luogo",
+      "meteo_campo_felice",
+      "impianti_e_piste_live",
+      "webcam_campo_felice",
+      "neve_satellitare_live",
+      "clima_storico",
+      "sentieri_cai",
+      "parco_sirente_velino"
+    ]
+  }
+}

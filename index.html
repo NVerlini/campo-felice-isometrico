@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Campo Felice Isometrico — Mappa interattiva (AQ, Abruzzo)</title>
+  <meta name="description" content="Mappa isometrica interattiva di Campo Felice (Rocca di Cambio, AQ, Abruzzo) nel Parco Naturale Regionale Sirente-Velino: rilievo 3D estate/neve, piste, impianti live, 11 webcam ufficiali, sentieri CAI e meteo dal vivo.">
+  <meta name="theme-color" content="#d4dfe6">
+  <link rel="icon" href="icona.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="stile.css">
+</head>
+<body>
+  <div id="app" data-luce="giorno">
+    <main id="mappa" tabindex="0" role="application" aria-label="Mappa isometrica interattiva di Campo Felice">
+      <div id="tessere" aria-hidden="true"></div>
+      <div id="pins" aria-label="Luoghi di interesse e webcam"></div>
+    </main>
+
+    <!-- Intestazione compatta in alto a sinistra -->
+    <header id="testata" class="pannello">
+      <div class="titolo-riga">
+        <div>
+          <h1 id="titolo-sito">Campo Felice</h1>
+          <p id="sottotitolo-sito">Parco Sirente-Velino · Abruzzo</p>
+        </div>
+        <div class="azioni-testata">
+          <button id="btn-cerca" type="button" class="btn-icona" aria-expanded="false" aria-controls="pannello-cerca" title="Cerca luoghi e webcam">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+          </button>
+          <button id="btn-lingua" type="button" class="btn-pill" aria-label="Cambia lingua">EN</button>
+        </div>
+      </div>
+
+      <section id="pannello-cerca" hidden>
+        <label class="sr-only" for="input-cerca">Cerca un luogo, una cima, un impianto o una webcam</label>
+        <input id="input-cerca" type="search" placeholder="Cerca cima, impianto, webcam..." autocomplete="off">
+        <div id="filtri" role="tablist" aria-label="Filtra luoghi per categoria">
+          <button type="button" class="chip attivo" data-gruppo="tutti">Tutti</button>
+          <button type="button" class="chip" data-gruppo="webcam">Webcam</button>
+          <button type="button" class="chip" data-gruppo="stazione">Sci</button>
+          <button type="button" class="chip" data-gruppo="cime">Cime</button>
+          <button type="button" class="chip" data-gruppo="natura">Natura</button>
+          <button type="button" class="chip" data-gruppo="cultura">Cultura</button>
+        </div>
+        <ul id="lista-luoghi" role="listbox" aria-label="Risultati ricerca"></ul>
+      </section>
+    </header>
+
+    <!-- Widget Meteo + Orologio Europe/Rome compatto e richiudibile -->
+    <aside id="meteo" class="pannello" aria-label="Meteo, impianti e luce a Campo Felice">
+      <button id="meteo-toggle" type="button" aria-expanded="false" aria-controls="meteo-dettagli">
+        <span class="meteo-righe">
+          <span class="meteo-riga-1">
+            <strong id="meteo-temp">--°C</strong>
+            <span class="sep">·</span>
+            <span id="meteo-neve">Neve -- cm</span>
+            <span id="meteo-imp-pill" class="meteo-pill" hidden></span>
+          </span>
+          <span class="meteo-riga-2">
+            <time id="orologio-roma" title="Ora esatta Europe/Rome">--:--:--</time>
+            <span class="sep">·</span>
+            <span id="meteo-sole-breve">☀ --:-- · ☾ --:--</span>
+          </span>
+        </span>
+        <span class="meteo-freccia" aria-hidden="true">▾</span>
+      </button>
+
+      <div id="meteo-dettagli" hidden>
+        <div class="meteo-sez">
+          <h3 data-i18n="meteoPianaTitolo">Piana (1.530 m) e Quota (2.060 m)</h3>
+          <div class="meteo-griglia">
+            <div><span class="etichetta" data-i18n="condizioni">Condizioni</span><strong id="meteo-cond">--</strong></div>
+            <div><span class="etichetta" data-i18n="vento">Vento piana</span><strong id="meteo-vento">-- km/h</strong></div>
+            <div><span class="etichetta" data-i18n="quotaAlta">Monte Rotondo</span><strong id="meteo-quota-temp">--°C</strong></div>
+            <div><span class="etichetta" data-i18n="ventoQuota">Vento quota</span><strong id="meteo-quota-vento">-- km/h</strong></div>
+            <div><span class="etichetta" data-i18n="aria">Qualità aria</span><strong id="meteo-aria">--</strong></div>
+            <div><span class="etichetta" data-i18n="luce">Luce</span><strong id="meteo-fase">Giorno</strong></div>
+          </div>
+        </div>
+
+        <div class="meteo-sez">
+          <h3 data-i18n="impiantiLiveTitolo">Impianti e piste</h3>
+          <p id="meteo-impianti-stato" class="meteo-linea">Bollettino ufficiale su campofelice.it</p>
+          <div class="meteo-link-riga">
+            <a href="https://www.campofelice.it/ita/impianti.php" target="_blank" rel="noopener noreferrer" data-i18n="apriBollettino">Bollettino impianti ↗</a>
+            <a href="https://www.campofelice.it/ita/webcam.html" target="_blank" rel="noopener noreferrer" data-i18n="apriWebcamSito">Webcam ufficiali ↗</a>
+          </div>
+        </div>
+
+        <div class="meteo-sez">
+          <h3 data-i18n="neveSatTitolo">Neve da satellite</h3>
+          <p id="meteo-neve-sat" class="meteo-linea">Verifica copertura nevosa in corso…</p>
+        </div>
+
+        <details id="clima-details" class="meteo-sez">
+          <summary data-i18n="climaTitolo">Clima 12 mesi (ERA5)</summary>
+          <div id="clima-contenuto" class="clima-box">
+            <p class="meteo-linea" data-i18n="climaCarica">Apri per caricare i dati ERA5 degli ultimi 12 mesi.</p>
+          </div>
+        </details>
+
+        <p class="meteo-fonte">Open-Meteo · NASA GIBS · Campo Felice Srl · Europe/Rome</p>
+      </div>
+    </aside>
+
+    <!-- Controlli zoom, webcam e guida -->
+    <nav id="controlli" aria-label="Controlli mappa">
+      <button id="zoom-in" type="button" class="btn-mappa" aria-label="Avvicina (Zoom in)">+</button>
+      <button id="zoom-out" type="button" class="btn-mappa" aria-label="Allontana (Zoom out)">−</button>
+      <button id="centra" type="button" class="btn-mappa" aria-label="Ricentra mappa" title="Ricentra"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+      <button id="btn-webcam" type="button" class="btn-mappa btn-mappa-cam" aria-expanded="false" aria-controls="guida" aria-label="Webcam live" title="Webcam ufficiali"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>
+      <button id="btn-guida" type="button" class="btn-mappa" aria-expanded="false" aria-controls="guida" aria-label="Guida e informazioni" title="Guida, sentieri e legenda">i</button>
+    </nav>
+
+    <!-- Pannello Guida & Webcam (tab: Webcam, Piste, Sentieri CAI, Parco & Info) -->
+    <aside id="guida" class="pannello" hidden aria-label="Guida turistica e webcam di Campo Felice">
+      <div class="guida-testa">
+        <h2 data-i18n="guidaTitolo">Guida Campo Felice</h2>
+        <button id="guida-chiudi" type="button" class="btn-icona" aria-label="Chiudi guida">×</button>
+      </div>
+      <div class="guida-tabs" role="tablist">
+        <button type="button" class="guida-tab attiva" role="tab" aria-selected="true" data-tab="webcam" data-i18n="tabWebcam">Webcam</button>
+        <button type="button" class="guida-tab" role="tab" aria-selected="false" data-tab="piste" data-i18n="tabPiste">Piste</button>
+        <button type="button" class="guida-tab" role="tab" aria-selected="false" data-tab="sentieri" data-i18n="tabSentieri">Sentieri CAI</button>
+        <button type="button" class="guida-tab" role="tab" aria-selected="false" data-tab="parco" data-i18n="tabParco">Parco &amp; Info</button>
+      </div>
+
+      <div class="guida-corpo">
+        <!-- Tab Webcam -->
+        <section class="guida-sez" data-panel="webcam">
+          <p class="guida-intro" data-i18n="webcamIntro">11 webcam ufficiali posizionate sugli impianti: clicca una card o un segnaposto blu-petrolio sulla mappa per aprirla in diretta.</p>
+          <div id="lista-webcam" class="webcam-grid"></div>
+          <p class="guida-nota"><a href="https://www.campofelice.it/ita/webcam.html" target="_blank" rel="noopener noreferrer" data-i18n="webcamFonteLink">Pagina ufficiale webcam campofelice.it ↗</a></p>
+        </section>
+
+        <!-- Tab Piste & Impianti -->
+        <section class="guida-sez" data-panel="piste" hidden>
+          <div id="guida-impianti-box" class="info-box"></div>
+          <h3 data-i18n="legendaTitolo">Legenda mappa</h3>
+          <ul class="legenda-lista">
+            <li><span class="swatch blu"></span><span data-i18n="pistaBlu">Pista facile (blu)</span></li>
+            <li><span class="swatch rossa"></span><span data-i18n="pistaRossa">Pista media (rossa)</span></li>
+            <li><span class="swatch nera"></span><span data-i18n="pistaNera">Pista difficile (nera)</span></li>
+            <li><span class="swatch ambra"></span><span data-i18n="snowpark">Snowpark / bob</span></li>
+            <li><span class="swatch impianto"></span><span data-i18n="impianti">Impianti di risalita</span></li>
+            <li><span class="swatch galleria"></span><span data-i18n="galleria">Galleria Serralunga (SS696)</span></li>
+            <li><span class="swatch cam"></span><span data-i18n="legendaCam">Webcam ufficiale live</span></li>
+          </ul>
+          <p class="guida-nota">© OpenStreetMap (ODbL) · Copernicus DEM GLO-30 · Campo Felice Srl</p>
+        </section>
+
+        <!-- Tab Sentieri CAI -->
+        <section class="guida-sez" data-panel="sentieri" hidden>
+          <p class="guida-intro" data-i18n="sentieriIntro">Sentieri escursionistici CAI mappati su OpenStreetMap con quote e dislivelli reali dal Copernicus DEM GLO-30. Clicca un sentiero per centrarlo sulla mappa.</p>
+          <ul id="lista-sentieri" class="sentieri-lista"></ul>
+        </section>
+
+        <!-- Tab Parco Sirente-Velino, Come Arrivare & Sicurezza -->
+        <section class="guida-sez" data-panel="parco" hidden>
+          <div class="info-box">
+            <h3 data-i18n="parcoTitolo">Parco Naturale Regionale Sirente-Velino</h3>
+            <p data-i18n="parcoTesto">Campo Felice è un ampio altopiano carsico a 1.530 m nel comune di Rocca di Cambio (AQ), circondato da vette oltre i 2.000 m come Monte Cagno (2.153 m), Monte Cefalone (2.142 m) e Monte Rotondo (2.060 m). L'area alterna praterie d'alta quota, faggete montane e il Laghetto stagionale.</p>
+          </div>
+          <div class="info-box">
+            <h3 data-i18n="accessoTitolo">Come arrivare e parcheggi</h3>
+            <ul class="info-lista">
+              <li data-i18n="accessoRoma"><strong>Da Roma / L'Aquila:</strong> Autostrada A24 uscita Tornimparte, poi SR 696 fino alla piana di Campo Felice.</li>
+              <li data-i18n="accessoRocca"><strong>Da Rocca di Cambio / Altopiano delle Rocche:</strong> SR 696 attraverso la Galleria del Serralunga.</li>
+              <li data-i18n="accessoParcheggi"><strong>Parcheggi pubblici (OSM):</strong> piazzali principali alla base impianti di Campo Felice (1.535 m) e al Piazzale Brecciara (1.420 m).</li>
+            </ul>
+          </div>
+          <div class="info-box info-sicurezza">
+            <h3 data-i18n="sicurezzaTitolo">Sicurezza in montagna</h3>
+            <ul class="info-lista">
+              <li><strong>112</strong> — <span data-i18n="sicNue">Numero Unico di Emergenza (attiva anche il Soccorso Alpino CNSAS Abruzzo)</span></li>
+              <li><a href="https://meteomont.carabinieri.it/" target="_blank" rel="noopener noreferrer">Meteomont Carabinieri ↗</a> — <span data-i18n="sicValanghe">Bollettino neve e valanghe</span></li>
+            </ul>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Scheda luogo selezionato -->
+    <article id="scheda" class="pannello" hidden aria-live="polite">
+      <div class="scheda-testa">
+        <div>
+          <span id="scheda-cat" class="badge"></span>
+          <h2 id="scheda-nome"></h2>
+        </div>
+        <button id="scheda-chiudi" type="button" class="btn-icona" aria-label="Chiudi scheda">×</button>
+      </div>
+      <p id="scheda-quota" class="scheda-meta"></p>
+      <p id="scheda-desc" class="scheda-desc"></p>
+      <div class="scheda-piede">
+        <span id="scheda-coord" class="coord"></span>
+        <a id="scheda-osm" href="#" target="_blank" rel="noopener noreferrer">OpenStreetMap ↗</a>
+      </div>
+    </article>
+
+    <!-- Scheda Webcam live selezionata dalla mappa o dalla guida -->
+    <article id="scheda-webcam" class="pannello" hidden aria-live="polite">
+      <div class="scheda-testa">
+        <div>
+          <span id="wc-badge" class="badge badge-cam">Webcam live</span>
+          <h2 id="wc-nome"></h2>
+        </div>
+        <button id="wc-chiudi" type="button" class="btn-icona" aria-label="Chiudi webcam">×</button>
+      </div>
+      <p id="wc-meta" class="scheda-meta"></p>
+      <div class="wc-frame">
+        <img id="wc-img" alt="" loading="lazy" referrerpolicy="no-referrer">
+        <div id="wc-fallback" class="wc-fallback" hidden>
+          <p data-i18n="wcFallback">Anteprima temporaneamente non disponibile.</p>
+        </div>
+      </div>
+      <p id="wc-desc" class="scheda-desc"></p>
+      <div class="wc-azioni">
+        <button id="wc-aggiorna" type="button" class="btn-azione" data-i18n="wcAggiorna">Aggiorna</button>
+        <a id="wc-live-link" class="btn-azione btn-azione-prim" href="#" target="_blank" rel="noopener noreferrer" data-i18n="wcApriLive">Apri diretta / HD ↗</a>
+      </div>
+    </article>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

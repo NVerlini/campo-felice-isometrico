@@ -1,0 +1,45 @@
+# Campo Felice Isometrico
+
+> Mappa isometrica interattiva e guida civico-turistica di Campo Felice (Rocca di Cambio, AQ, Abruzzo — Parco Naturale Regionale Sirente-Velino), costruita su dati aperti (OpenStreetMap ODbL + Copernicus DEM GLO-30) da Nicola Verlini (licenza MIT).
+
+## Contenuti e dati statici
+- [Area e camera isometrica](dati/area.json): bbox WGS84, camera ENU (heading 315°, pitch 45°, 1,25 m/px), piramidi WebP estate e inverno innevato.
+- [Luoghi verificati (19)](dati/luoghi.json): cime, impianti, piana, Laghetto, Galleria del Serralunga con quote DEM/OSM e descrizioni IT/EN.
+- [Webcam ufficiali (11)](dati/webcam.json): 2 panoramiche 360° Feratel e 9 ipcam Witel da campofelice.it posizionate sulle rispettive stazioni OSM.
+- [Sentieri CAI (8)](dati/sentieri.json): tracciati CAI verificati (1B, R9, R10, R11A, 9B, 9C, 10A, 10B) con lunghezza OSM e quote/dislivello Copernicus DEM GLO-30.
+- [Catalogo agenti](dati/agenti.json): indice strutturato JSON per assistenti AI e client MCP.
+
+## API live e server MCP (sola lettura)
+- `GET /api/impianti`: bollettino ufficiale live impianti e piste da campofelice.it.
+- `GET /api/webcam`: elenco delle 11 webcam ufficiali e proxy immagine `/api/webcam/img/:id`.
+- `GET /api/neve`: copertura nevosa satellitare (NASA GIBS VIIRS + NOAA IMS + Open-Meteo) su 3 quote reali (1.530 m, 1.651 m, 2.060 m).
+- `GET /api/clima`: clima storico ERA5 degli ultimi 12 mesi completi (Open-Meteo Archive).
+- `POST /mcp`: endpoint MCP Streamable HTTP in sola lettura (9 tool).
+
+## Elenco sentieri CAI verificati
+- **CAI 1B** (Rifugio Sebastiani – Monte Rotondo): 9.28 km, 1864–2126 m (dislivello 262 m), OSM relation/9856901.
+- **CAI R9** (Rocca di Cambio – Monte Ocre): 6.15 km, 1436–2198 m (dislivello 762 m), OSM relation/13327216.
+- **CAI R10** (La Cona – Monte Ocre): 7.55 km, 1337–2104 m (dislivello 767 m), OSM relation/9865082.
+- **CAI R11A** (Serralunga – Versante Campo Felice): 3.28 km, 1715–1904 m (dislivello 189 m), OSM relation/19175535.
+- **CAI 9B** (Versante Nord-Est – Rocca di Cambio): 3 km, 1426–1615 m (dislivello 189 m), OSM relation/19176313.
+- **CAI 9C** (Piana di Campo Felice – Cima Serralunga): 2.28 km, 1527–1716 m (dislivello 189 m), OSM relation/19175534.
+- **CAI 10A** (Cresta Monte Cefalone): 1.64 km, 1880–2138 m (dislivello 258 m), OSM relation/19174139.
+- **CAI 10B** (Monte Cefalone – Versante Nord-Ovest): 7.6 km, 1513–2138 m (dislivello 624 m), OSM relation/19175536.
+
+## Elenco webcam ufficiali (campofelice.it)
+- **Campo Felice – Laghetto (360° Live)** (Bacino Lago Cisterna, 1630 m, OSM way/83174765): https://webtv.feratel.com/webtv/?design=v5&cam=6420
+- **Campo Felice – Cerchiare (360° Live)** (Piana / Partenza Cerchiare, 1530 m, OSM node/904510449): https://webtv.feratel.com/webtv/?design=v5&cam=6421
+- **Partenza Cerchiare** (Partenza Seggiovia Cerchiare, 1534 m, OSM node/3311195626): https://webcam.witel.it/img/campofelice/ipcam/01/hires/snapshot.jpg
+- **Arrivo Seggiovia Brecciara** (Arrivo Brecciara / Campo Felice, 1727 m, OSM node/904494620): https://webcam.witel.it/img/campofelice/ipcam/02/hires/snapshot.jpg
+- **Piazzale Brecciara** (Partenza Seggiovia Brecciara, 1414 m, OSM node/904494641): https://webcam.witel.it/img/campofelice/ipcam/03/hires/snapshot.jpg
+- **Lago Cisterna** (Partenza Seggiovia Cisterna, 1650 m, OSM node/612036951): https://webcam.witel.it/img/campofelice/ipcam/05/hires/snapshot.jpg
+- **Colle Destro** (Vallone Innamorati, 1715 m, OSM node/612037486): https://webcam.witel.it/img/campofelice/ipcam/06/hires/snapshot.jpg
+- **Colle Sinistro** (Vallone Innamorati, 1715 m, OSM node/612037510): https://webcam.witel.it/img/campofelice/ipcam/11/hires/snapshot.jpg
+- **Partenza Campo Felice** (Parterre Campo Felice, 1546 m, OSM node/904494618): https://webcam.witel.it/img/campofelice/ipcam/04/hires/snapshot.jpg
+- **Partenza Campo Felice 2** (Parterre Campo Felice, 1546 m, OSM node/3311192276): https://webcam.witel.it/img/campofelice/ipcam/12/hires/snapshot.jpg
+- **Partenza Snow Park** (Area Snow Park, 1658 m, OSM way/48164148): https://webcam.witel.it/img/campofelice/ipcam/10/hires/snapshot.jpg
+
+## Accesso e sicurezza
+- Da Roma / L'Aquila: A24 uscita Tornimparte -> SR 696.
+- Da Rocca di Cambio: SR 696 attraverso la Galleria del Serralunga.
+- Emergenze: 112 (NUE — Soccorso Alpino CNSAS Abruzzo). Bollettino neve e valanghe: Meteomont Carabinieri.

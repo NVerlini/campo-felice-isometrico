@@ -1,0 +1,17 @@
+# Campo Felice Isometrico
+
+> Mappa isometrica interattiva e guida civico-turistica di Campo Felice (Rocca di Cambio, AQ, Abruzzo — Parco Naturale Regionale Sirente-Velino), costruita su dati aperti (OpenStreetMap ODbL + Copernicus DEM GLO-30) da Nicola Verlini (licenza MIT).
+
+## Contenuti e dati statici
+- [Area e camera isometrica](dati/area.json): bbox WGS84, camera ENU (heading 315°, pitch 45°, 1,25 m/px), piramidi WebP estate e inverno innevato.
+- [Luoghi verificati (19)](dati/luoghi.json): cime, impianti, piana, Laghetto, Galleria del Serralunga con quote DEM/OSM e descrizioni IT/EN.
+- [Webcam ufficiali (11)](dati/webcam.json): 2 panoramiche 360° Feratel e 9 ipcam Witel da campofelice.it posizionate sulle rispettive stazioni OSM.
+- [Sentieri CAI (8)](dati/sentieri.json): tracciati CAI verificati (1B, R9, R10, R11A, 9B, 9C, 10A, 10B) con lunghezza OSM e quote/dislivello Copernicus DEM GLO-30.
+- [Catalogo agenti](dati/agenti.json): indice strutturato JSON per assistenti AI e client MCP.
+
+## API live e server MCP (sola lettura)
+- `GET /api/impianti`: bollettino ufficiale live impianti e piste da campofelice.it.
+- `GET /api/webcam`: elenco delle 11 webcam ufficiali e proxy immagine `/api/webcam/img/:id`.
+- `GET /api/neve`: copertura nevosa satellitare (NASA GIBS VIIRS + NOAA IMS + Open-Meteo) su 3 quote reali (1.530 m, 1.651 m, 2.060 m).
+- `GET /api/clima`: clima storico ERA5 degli ultimi 12 mesi completi (Open-Meteo Archive).
+- `POST /mcp`: endpoint MCP Streamable HTTP in sola lettura (9 tool).
