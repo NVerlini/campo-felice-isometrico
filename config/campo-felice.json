@@ -1,0 +1,46 @@
+{
+  "progetto": "Campo Felice Isometrico",
+  "id": "campo-felice",
+  "territorio": {
+    "localita": "Campo Felice",
+    "comune": "Rocca di Cambio",
+    "provincia": "L'Aquila",
+    "siglaProvincia": "AQ",
+    "regione": "Abruzzo",
+    "areaProtetta": "Parco Naturale Regionale Sirente-Velino",
+    "altopiano": "Altopiano delle Rocche"
+  },
+  "formatoBbox": "S,W,N,E",
+  "sistema": "WGS84",
+  "bbox": [
+    42.1955,
+    13.432,
+    42.2485,
+    13.4865
+  ],
+  "centro": {
+    "nome": "Campo Felice",
+    "osm": "node/4510756483",
+    "lat": 42.2128993,
+    "lon": 13.4582128,
+    "quotaDemM": 1530
+  },
+  "camera": {
+    "headingDeg": 315,
+    "pitchDeg": 45,
+    "mpp": 1.25,
+    "tileSize": 512,
+    "zoomMin": 2,
+    "zoomMax": 8,
+    "geoidM": 48
+  },
+  "dem": {
+    "tile": "Copernicus_DSM_COG_10_N42_00_E013_00_DEM",
+    "url": "https://copernicus-dem-30m.s3.eu-central-1.amazonaws.com/Copernicus_DSM_COG_10_N42_00_E013_00_DEM/Copernicus_DSM_COG_10_N42_00_E013_00_DEM.tif",
+    "licenza": "Copernicus DEM GLO-30 Public (ESA / AWS Open Data)"
+  },
+  "fontiLive": {
+    "openMeteo": "https://api.open-meteo.com/v1/forecast",
+    "statoUfficiale": "https://www.campofelice.it/ita/impianti.php"
+  }
+}

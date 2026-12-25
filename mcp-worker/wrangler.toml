@@ -1,0 +1,7 @@
+name = "campo-felice-isometrico-mcp"
+main = "src/index.mjs"
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+[vars]
+DATI_BASE = "https://nverlini.github.io/campo-felice-isometrico/"

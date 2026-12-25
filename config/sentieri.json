@@ -1,0 +1,157 @@
+{
+  "fonte": "OpenStreetMap (ODbL) + Copernicus DEM GLO-30",
+  "sentieri": [
+    {
+      "id": "cai-1b",
+      "ref": "1B",
+      "osm": "relation/9856901",
+      "titolo": "Rifugio Sebastiani – Monte Rotondo",
+      "titoloEn": "Rifugio Sebastiani – Monte Rotondo",
+      "da": "Rifugio Sebastiani",
+      "a": "Monte Rotondo",
+      "lunghezzaKm": 9.28,
+      "quotaMinM": 1864,
+      "quotaMaxM": 2126,
+      "dislivelloM": 262,
+      "centro": {
+        "lat": 42.199883,
+        "lon": 13.46044
+      },
+      "descrizione": "Traversata in quota lungo la cresta tra il gruppo del Velino e Monte Rotondo.",
+      "descrizioneEn": "High-altitude ridge traverse between the Velino massif and Monte Rotondo."
+    },
+    {
+      "id": "cai-r9",
+      "ref": "R9",
+      "osm": "relation/13327216",
+      "titolo": "Rocca di Cambio – Monte Ocre",
+      "titoloEn": "Rocca di Cambio – Monte Ocre",
+      "da": "Rocca di Cambio",
+      "a": "Monte Ocre",
+      "lunghezzaKm": 6.15,
+      "quotaMinM": 1436,
+      "quotaMaxM": 2198,
+      "dislivelloM": 762,
+      "centro": {
+        "lat": 42.236062,
+        "lon": 13.475502
+      },
+      "descrizione": "Salita panoramica verso il massiccio di Monte Cagno e Monte Ocre dal versante di Rocca di Cambio.",
+      "descrizioneEn": "Scenic ascent toward the Monte Cagno and Monte Ocre massif from the Rocca di Cambio side."
+    },
+    {
+      "id": "cai-r10",
+      "ref": "R10",
+      "osm": "relation/9865082",
+      "titolo": "La Cona – Monte Ocre",
+      "titoloEn": "La Cona – Monte Ocre",
+      "da": "La Cona",
+      "a": "Monte Ocre",
+      "lunghezzaKm": 7.55,
+      "quotaMinM": 1337,
+      "quotaMaxM": 2104,
+      "dislivelloM": 767,
+      "centro": {
+        "lat": 42.232754,
+        "lon": 13.454452
+      },
+      "descrizione": "Itinerario di crinale sul versante nord di Campo Felice verso Monte Cagno e Monte Ocre.",
+      "descrizioneEn": "Ridge route along the northern flank of Campo Felice toward Monte Cagno and Monte Ocre."
+    },
+    {
+      "id": "cai-r11a",
+      "ref": "R11A",
+      "osm": "relation/19175535",
+      "titolo": "Serralunga – Versante Campo Felice",
+      "titoloEn": "Serralunga – Campo Felice Flank",
+      "da": null,
+      "a": null,
+      "lunghezzaKm": 3.28,
+      "quotaMinM": 1715,
+      "quotaMaxM": 1904,
+      "dislivelloM": 189,
+      "centro": {
+        "lat": 42.224229,
+        "lon": 13.461524
+      },
+      "descrizione": "Sentiero di collegamento sui rilievi tra la dorsale di Cima Serralunga e la piana di Campo Felice.",
+      "descrizioneEn": "Connecting mountain trail between the Cima Serralunga ridge and the Campo Felice plateau."
+    },
+    {
+      "id": "cai-9b",
+      "ref": "9B",
+      "osm": "relation/19176313",
+      "titolo": "Versante Nord-Est – Rocca di Cambio",
+      "titoloEn": "North-East Slope – Rocca di Cambio",
+      "da": null,
+      "a": null,
+      "lunghezzaKm": 3,
+      "quotaMinM": 1426,
+      "quotaMaxM": 1615,
+      "dislivelloM": 189,
+      "centro": {
+        "lat": 42.243552,
+        "lon": 13.480691
+      },
+      "descrizione": "Tratto escursionistico nei boschi e pascoli sul margine nord-orientale del comprensorio.",
+      "descrizioneEn": "Hiking section through beech woods and pastures on the north-eastern edge of the basin."
+    },
+    {
+      "id": "cai-9c",
+      "ref": "9C",
+      "osm": "relation/19175534",
+      "titolo": "Piana di Campo Felice – Cima Serralunga",
+      "titoloEn": "Campo Felice Plateau – Cima Serralunga",
+      "da": null,
+      "a": null,
+      "lunghezzaKm": 2.28,
+      "quotaMinM": 1527,
+      "quotaMaxM": 1716,
+      "dislivelloM": 189,
+      "centro": {
+        "lat": 42.227469,
+        "lon": 13.45318
+      },
+      "descrizione": "Salita diretta dalla piana carsica verso le pendici di Cima Serralunga.",
+      "descrizioneEn": "Direct ascent from the karst plateau toward the slopes of Cima Serralunga."
+    },
+    {
+      "id": "cai-10a",
+      "ref": "10A",
+      "osm": "relation/19174139",
+      "titolo": "Cresta Monte Cefalone",
+      "titoloEn": "Monte Cefalone Ridge",
+      "da": null,
+      "a": null,
+      "lunghezzaKm": 1.64,
+      "quotaMinM": 1880,
+      "quotaMaxM": 2138,
+      "dislivelloM": 258,
+      "centro": {
+        "lat": 42.237845,
+        "lon": 13.443919
+      },
+      "descrizione": "Percorso in alta quota verso la vetta di Monte Cefalone (2.142 m).",
+      "descrizioneEn": "High-altitude route toward the summit of Monte Cefalone (2,142 m)."
+    },
+    {
+      "id": "cai-10b",
+      "ref": "10B",
+      "osm": "relation/19175536",
+      "titolo": "Monte Cefalone – Versante Nord-Ovest",
+      "titoloEn": "Monte Cefalone – North-West Flank",
+      "da": null,
+      "a": null,
+      "lunghezzaKm": 7.6,
+      "quotaMinM": 1513,
+      "quotaMaxM": 2138,
+      "dislivelloM": 624,
+      "centro": {
+        "lat": 42.242956,
+        "lon": 13.435081
+      },
+      "descrizione": "Lungo itinerario montano che collega la dorsale di Monte Cefalone al versante occidentale.",
+      "descrizioneEn": "Long mountain route linking the Monte Cefalone ridge to the western flank."
+    }
+  ]
+}

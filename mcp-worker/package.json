@@ -1,0 +1,12 @@
+{
+  "name": "campo-felice-isometrico-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker (API live + MCP read-only) per Campo Felice Isometrico (AQ, Abruzzo).",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/*.test.mjs"
+  }
+}

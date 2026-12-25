@@ -1,0 +1,8 @@
+node_modules/
+data/raw/dem/*.tif
+data/derived/
+web/dist/
+.env
+*.tmp
+anteprima-*.png
+.DS_Store

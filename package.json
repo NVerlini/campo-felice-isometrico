@@ -1,0 +1,24 @@
+{
+  "name": "campo-felice-isometrico",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mappa isometrica interattiva di Campo Felice (AQ, Abruzzo — Parco Naturale Regionale Sirente-Velino).",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "fetch": "node pipeline/src/fetch.mjs",
+    "render": "node pipeline/src/render.mjs",
+    "export": "node pipeline/src/export.mjs",
+    "build": "node scripts/build-web.mjs",
+    "test": "node --test pipeline/src/*.test.mjs mcp-worker/test/*.test.mjs",
+    "render:neve": "node pipeline/src/render.mjs --stagione=neve"
+  },
+  "dependencies": {
+    "esbuild": "^0.25.5",
+    "geotiff": "^2.1.3",
+    "playwright-core": "^1.52.0",
+    "sharp": "^0.34.2"
+  }
+}
