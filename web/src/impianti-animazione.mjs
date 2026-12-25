@@ -444,8 +444,8 @@ export function creaAnimazioneImpianti({ canvas, mappaEl, linee, nativo }) {
         disegnaPolilineaOffset(ptsCavo, -P.semiScartamento - 0.35, colRiflesso, Math.max(0.35, P.spessoreFune * 0.35));
       }
 
-      // 5. Veicoli in movimento SOLO sugli impianti aperti
-      if (!aperto) continue;
+      // 5. Veicoli in movimento SOLO sugli impianti aperti (nascosti da lontanissimo in panoramica per massima pulizia)
+      if (!aperto || s < 0.16) continue;
       const L = l.percorso.lunghezza;
       const LT = l.percorsoTerra.lunghezza;
       if (!(L > 0)) continue;

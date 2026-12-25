@@ -220,7 +220,7 @@ async function avvia() {
     const w = mappaEl.clientWidth || window.innerWidth;
     const h = mappaEl.clientHeight || window.innerHeight;
     const fit = zoomAdatto(BBOX, w, h, NATIVO);
-    return { min: Math.max(ZMIN, fit - 0.35), max: ZMAX + 0.65, fit };
+    return { min: Math.max(ZMIN, fit - 0.35), max: ZMAX + 0.15, fit };
   }
 
   function centraMappa() {
@@ -257,7 +257,9 @@ async function avvia() {
     const w = mappaEl.clientWidth || window.innerWidth;
     const h = mappaEl.clientHeight || window.innerHeight;
     const s = 2 ** (stato.zoom - NATIVO);
-    const zInt = Math.max(ZMIN, Math.min(ZMAX, Math.round(stato.zoom)));
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    const dprBoost = dpr >= 1.75 ? 0.75 : dpr >= 1.25 ? 0.35 : 0;
+    const zInt = Math.max(ZMIN, Math.min(ZMAX, Math.round(stato.zoom + dprBoost)));
     const scaleZ = 2 ** (NATIVO - zInt);
     const span = TS * scaleZ;
 
@@ -311,7 +313,18 @@ async function avvia() {
     btn.className = "pin";
     btn.dataset.id = l.id;
     btn.dataset.gruppo = l.gruppo;
-    btn.innerHTML = '<span class="pin-dot" aria-hidden="true"></span><span class="pin-lbl"></span>';
+    if (l.logo) {
+      // Badge con logo ufficiale (es. Sci Club Lupo): cerchio centrato sul punto, etichetta sotto
+      btn.classList.add("logo");
+      btn.innerHTML = '<img class="pin-logo" alt="" decoding="async"><span class="pin-lbl"></span>';
+      const img = btn.querySelector(".pin-logo");
+      img.src = l.logo;
+      img.alt = l.logoAlt || l.nome;
+      btn.setAttribute("aria-label", l.nome);
+      btn.title = l.nome;
+    } else {
+      btn.innerHTML = '<span class="pin-dot" aria-hidden="true"></span><span class="pin-lbl"></span>';
+    }
     btn.querySelector(".pin-lbl").textContent = l.nome;
     btn.addEventListener("click", (ev) => {
       ev.stopPropagation();
@@ -354,15 +367,26 @@ async function avvia() {
     const w = mappaEl.clientWidth || window.innerWidth;
     const h = mappaEl.clientHeight || window.innerHeight;
     const s = 2 ** (stato.zoom - NATIVO);
+    const lim = limitiZoom();
+    // Comparsa progressiva allo zoom mappa pulitissima in panoramica!
+    const zRel = stato.zoom - lim.fit;
+    const filtroEsplicito = gruppoAttivo !== "tutti";
+    const mostraLuoghiBase = filtroEsplicito || zRel >= 0.75;
+    const mostraTuttiLuoghi = filtroEsplicito || zRel >= 1.55;
+    const mostraWebcam = gruppoAttivo === "webcam" || zRel >= 1.65;
+
     const occupati = [];
     const urta = (a, b) => !(a.r <= b.l || a.l >= b.r || a.b <= b.t || a.t >= b.b);
 
-    const priorita = (l) => (selezionato?.id === l.id ? 0 : l.id === "campo-felice" ? 1 : l.gruppo === "cime" ? 2 : l.gruppo === "stazione" ? 3 : 4);
+    const priorita = (l) => (selezionato?.id === l.id ? 0 : l.logo ? 1 : l.id === "campo-felice" ? 1 : l.gruppo === "cime" ? 2 : l.gruppo === "stazione" ? 3 : 4);
     const ordinati = [...luoghi].sort((a, b) => priorita(a) - priorita(b));
 
     for (const l of ordinati) {
       const btn = pinEls.get(l.id);
-      if (!luogoVisibile(l)) {
+      const attivo = selezionato?.id === l.id;
+      const prio = priorita(l);
+      const consentitoDaZoom = attivo || mostraTuttiLuoghi || (mostraLuoghiBase && prio <= 2);
+      if (!luogoVisibile(l) || !consentitoDaZoom) {
         btn.style.display = "none";
         continue;
       }
@@ -372,11 +396,13 @@ async function avvia() {
         btn.style.display = "none";
         continue;
       }
-      const attivo = selezionato?.id === l.id;
       const nome = lingua === "en" ? l.nomeEn : l.nome;
       const estW = Math.min(180, nome.length * 6.8 + 26);
-      const box = { l: sx - estW / 2 - 4, r: sx + estW / 2 + 4, t: sy - 28, b: sy + 4 };
-      const collide = !attivo && occupati.some((o) => urta(box, o));
+      // Il badge logo resta centrato sul punto: ingombro cerchio + etichetta sottostante
+      const box = l.logo
+        ? { l: sx - Math.max(estW, 48) / 2 - 4, r: sx + Math.max(estW, 48) / 2 + 4, t: sy - 26, b: sy + 44 }
+        : { l: sx - estW / 2 - 4, r: sx + estW / 2 + 4, t: sy - 28, b: sy + 4 };
+      const collide = !attivo && !l.logo && occupati.some((o) => urta(box, o));
 
       btn.classList.toggle("attivo", attivo);
       btn.classList.toggle("compatto", collide);
@@ -387,10 +413,11 @@ async function avvia() {
       occupati.push(collide ? { l: sx - 10, r: sx + 10, t: sy - 20, b: sy } : box);
     }
 
-    // Pin webcam: sempre cliccabili, etichetta estesa quando c'è spazio o filtro webcam attivo
+    // Pin webcam: nascosti in panoramica per mappa pulita, compaiono allo zoom o con filtro Webcam
     for (const wc of webcams) {
       const btn = wcPinEls.get(wc.id);
-      if (!webcamVisibile()) {
+      const attivo = webcamAttiva?.id === wc.id;
+      if (!webcamVisibile() || (!attivo && !mostraWebcam)) {
         btn.style.display = "none";
         continue;
       }
@@ -400,7 +427,6 @@ async function avvia() {
         btn.style.display = "none";
         continue;
       }
-      const attivo = webcamAttiva?.id === wc.id;
       const nome = lingua === "en" ? wc.nomeEn : wc.nome;
       const estW = Math.min(170, nome.length * 6.4 + 32);
       const box = { l: sx - estW / 2 - 4, r: sx + estW / 2 + 4, t: sy - 28, b: sy + 4 };
@@ -447,7 +473,33 @@ async function avvia() {
     document.getElementById("scheda-quota").textContent = l.quotaM.toLocaleString("it-IT") + " " + t.quotaSlm;
     document.getElementById("scheda-desc").textContent = lingua === "en" ? l.descrizioneEn : l.descrizione;
     document.getElementById("scheda-coord").textContent = l.lat.toFixed(4) + "° N, " + l.lon.toFixed(4) + "° E";
-    document.getElementById("scheda-osm").href = "https://www.openstreetmap.org/" + l.osm;
+    const osmEl = document.getElementById("scheda-osm");
+    osmEl.hidden = !l.osm;
+    if (l.osm) osmEl.href = "https://www.openstreetmap.org/" + l.osm;
+    const logoEl = document.getElementById("scheda-logo");
+    if (l.logo) {
+      logoEl.src = l.logo;
+      logoEl.alt = (lingua === "en" ? l.logoAltEn : l.logoAlt) || l.nome;
+      logoEl.hidden = false;
+    } else {
+      logoEl.hidden = true;
+      logoEl.removeAttribute("src");
+    }
+    const linkEl = document.getElementById("scheda-link");
+    linkEl.innerHTML = "";
+    const links = Array.isArray(l.link) ? l.link : [];
+    for (const lk of links) {
+      if (!/^https:\/\//.test(lk.url)) continue;
+      const a = document.createElement("a");
+      a.href = lk.url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.className = "scheda-link-btn";
+      a.textContent = (lingua === "en" ? lk.etichettaEn : lk.etichetta) + " ↗";
+      linkEl.appendChild(a);
+    }
+    linkEl.hidden = links.length === 0;
+    schedaEl.classList.toggle("con-logo", Boolean(l.logo));
     schedaEl.hidden = false;
     if (centra) {
       stato.cx = l.artX;
@@ -677,7 +729,8 @@ async function avvia() {
         if (!luogoVisibile(l)) continue;
         const nome = lingua === "en" ? l.nomeEn : l.nome;
         const cat = lingua === "en" ? l.categoriaEn : l.categoria;
-        if (!q || nome.toLowerCase().includes(q) || cat.toLowerCase().includes(q)) {
+        const alias = String(l.alias || "").toLowerCase();
+        if (!q || nome.toLowerCase().includes(q) || cat.toLowerCase().includes(q) || alias.includes(q)) {
           voci.push({ tipo: "luogo", item: l, nome, quota: l.quotaM + " m" });
         }
       }
@@ -744,6 +797,10 @@ async function avvia() {
     }
     for (const l of luoghi) {
       pinEls.get(l.id).querySelector(".pin-lbl").textContent = lingua === "en" ? l.nomeEn : l.nome;
+      if (l.logo) {
+        pinEls.get(l.id).setAttribute("aria-label", lingua === "en" ? l.nomeEn : l.nome);
+        pinEls.get(l.id).title = lingua === "en" ? l.nomeEn : l.nome;
+      }
     }
     for (const wc of webcams) {
       wcPinEls.get(wc.id).querySelector(".pin-lbl").textContent = lingua === "en" ? wc.nomeEn : wc.nome;

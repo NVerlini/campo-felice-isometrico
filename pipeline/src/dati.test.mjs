@@ -30,10 +30,10 @@ function raccogliTesti(dir, out = []) {
   return out;
 }
 
-test("luoghi.json contiene 19 luoghi verificati dentro la bbox", () => {
+test("luoghi.json contiene 20 luoghi verificati dentro la bbox", () => {
   const area = JSON.parse(readFileSync(path.join(ROOT, "web/public/dati/area.json"), "utf8"));
   const { luoghi } = JSON.parse(readFileSync(path.join(ROOT, "web/public/dati/luoghi.json"), "utf8"));
-  assert.equal(luoghi.length, 19);
+  assert.equal(luoghi.length, 20);
   const [s, w, n, e] = area.bboxGeo;
   const [ax0, ay0, ax1, ay1] = area.bboxArt;
   for (const l of luoghi) {
@@ -72,9 +72,13 @@ test("sentieri.json contiene 8 sentieri CAI con lunghezze e dislivelli reali dal
   }
 });
 
-test("piramidi tessere estate e neve complete (193 + 193 WebP) e file agent-readiness presenti", () => {
-  assert.equal(contaFile(path.join(ROOT, "web/public/tiles"), ".webp"), 193);
-  assert.equal(contaFile(path.join(ROOT, "web/public/tiles-neve"), ".webp"), 193);
+test("piramidi tessere estate e neve complete (z2..z9 HD WebP) e file agent-readiness presenti", () => {
+  const area = JSON.parse(readFileSync(path.join(ROOT, "web/public/dati/area.json"), "utf8"));
+  assert.equal(area.tile.nativo, 8);
+  assert.equal(area.tile.zoomMax, 9);
+  assert.ok(area.tile.conteggio > 500 && area.tile.conteggio === area.tile.conteggioNeve);
+  assert.equal(contaFile(path.join(ROOT, "web/public/tiles"), ".webp"), area.tile.conteggio);
+  assert.equal(contaFile(path.join(ROOT, "web/public/tiles-neve"), ".webp"), area.tile.conteggioNeve);
   assert.ok(existsSync(path.join(ROOT, "web/public/llms.txt")));
   assert.ok(existsSync(path.join(ROOT, "web/public/llms-full.txt")));
   const agenti = JSON.parse(readFileSync(path.join(ROOT, "web/public/dati/agenti.json"), "utf8"));
@@ -92,4 +96,24 @@ test("zero residui di altri progetti o identità non autorizzate", () => {
       assert.ok(!re.test(txt), `Trovato pattern vietato ${re} in ${path.relative(ROOT, file)}`);
     }
   }
+});
+
+test("Sci Club Lupo: logo ufficiale locale, posizione alla base e link ufficiali HTTPS", () => {
+  const { luoghi } = JSON.parse(readFileSync(path.join(ROOT, "web/public/dati/luoghi.json"), "utf8"));
+  const club = luoghi.find((l) => l.id === "sci-club-lupo");
+  assert.ok(club, "Manca Sci Club Lupo in luoghi.json");
+  assert.equal(club.nome, "Sci Club Lupo");
+  assert.ok(club.descrizione && club.descrizioneEn);
+  assert.equal(club.logo, "immagini/sci-club-lupo.png");
+  assert.ok(existsSync(path.join(ROOT, "web/public", club.logo)), "Logo non presente in web/public");
+  assert.ok(Array.isArray(club.link) && club.link.length >= 1);
+  for (const lk of club.link) assert.match(lk.url, /^https:\/\//);
+  // Base di Campo Felice: prato aperto vicino al punto della piana
+  const base = luoghi.find((l) => l.id === "campo-felice");
+  assert.ok(Math.hypot(club.artX - base.artX, club.artY - base.artY) < 80, "Sci Club Lupo lontano dalla base");
+  assert.ok(club.link.some((lk) => lk.url === "https://www.instagram.com/sciclublupocampofelice/"), "Manca Instagram ufficiale");
+  const testo = JSON.stringify(club);
+  assert.ok(!/scuolascicampofelice|scuolasci\.campofelice|Race Team|Free Team|Yumping/i.test(testo), "Restano riferimenti non aggiornati");
+  assert.equal(club.lat, 42.2125);
+  assert.equal(club.lon, 13.4585);
 });

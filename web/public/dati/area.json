@@ -44,12 +44,12 @@
     "formato": "webp",
     "dimensione": 512,
     "zoomMin": 2,
-    "zoomMax": 8,
+    "zoomMax": 9,
     "nativo": 8,
     "sfondo": "#d4dfe6",
     "sfondoNeve": "#d8e4ef",
-    "conteggio": 193,
-    "conteggioNeve": 193
+    "conteggio": 668,
+    "conteggioNeve": 668
   },
   "crediti": {
     "osm": "© OpenStreetMap contributors (ODbL)",

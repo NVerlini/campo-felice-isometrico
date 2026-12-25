@@ -1,6 +1,7 @@
 /**
- * Esportazione piramidi Deep Zoom XYZ (WebP 512x512, zoom 2..8) per estate (tiles/) e inverno innevato (tiles-neve/)
+ * Esportazione piramidi Deep Zoom XYZ (WebP 512x512, zoom 2..9) per estate (tiles/) e inverno innevato (tiles-neve/)
  * + dati viewer (area.json, luoghi.json, webcam.json, sentieri.json).
+ * Il livello z9 (0,625 m/px, 12312x9432) mantiene nativo=8 così tutte le coordinate artX/artY restano invariate.
  *
  * Copyright (c) 2026 Nicola Verlini (MIT)
  */
@@ -15,42 +16,56 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const CFG = JSON.parse(readFileSync(path.join(ROOT, "config/campo-felice.json"), "utf8"));
 const META = JSON.parse(readFileSync(path.join(ROOT, "data/derived/campo-felice-base.json"), "utf8"));
 const SRC_BASE = path.join(ROOT, "data/derived/campo-felice-base.png");
+const SRC_BASE_HD = path.join(ROOT, "data/derived/campo-felice-base-hd.png");
 const SRC_NEVE = path.join(ROOT, "data/derived/campo-felice-neve.png");
+const SRC_NEVE_HD = path.join(ROOT, "data/derived/campo-felice-neve-hd.png");
 const TILES_OUT = path.join(ROOT, "web/public/tiles");
 const TILES_NEVE_OUT = path.join(ROOT, "web/public/tiles-neve");
 const DATI_OUT = path.join(ROOT, "web/public/dati");
 
 const TS = CFG.camera.tileSize; // 512
-const ZMAX = CFG.camera.zoomMax; // 8
+const NATIVO = CFG.camera.zoomMax; // 8 (coordinate artX/artY)
 const ZMIN = CFG.camera.zoomMin; // 2
 
-async function generaPiramide(srcPng, outDir, skyRgba, label) {
+async function generaPiramide(srcPng, srcHdPng, outDir, skyRgba, label) {
   if (!existsSync(srcPng)) throw new Error(`Manca ${path.relative(ROOT, srcPng)}. Esegui prima il render.`);
   if (existsSync(outDir)) rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
 
-  const master = sharp(srcPng);
+  const haHd = Boolean(srcHdPng && existsSync(srcHdPng));
+  const zMaxEff = haHd ? NATIVO + 1 : NATIVO;
+  const master = sharp(srcPng, { limitInputPixels: false }).ensureAlpha();
   const { width: W, height: H, artMinX, artMinY, artMaxX, artMaxY } = META;
 
   let totalTiles = 0;
   let totalBytes = 0;
 
-  for (let z = ZMAX; z >= ZMIN; z--) {
-    const scale = 2 ** (ZMAX - z);
+  for (let z = zMaxEff; z >= ZMIN; z--) {
+    const scale = 2 ** (NATIVO - z); // z=9 -> 0.5, z=8 -> 1, z=7 -> 2 ...
     const span = TS * scale;
     const txMin = Math.floor(artMinX / span);
     const txMax = Math.floor((artMaxX - 1) / span);
     const tyMin = Math.floor(artMinY / span);
     const tyMax = Math.floor((artMaxY - 1) / span);
 
-    const scaledW = Math.max(1, Math.round(W / scale));
-    const scaledH = Math.max(1, Math.round(H / scale));
-    const levelBuf = scale === 1
-      ? await master.clone().raw().toBuffer()
-      : await master.clone().resize(scaledW, scaledH, { kernel: "lanczos3" }).raw().toBuffer();
+    let levelBuf, scaledW, scaledH;
+    if (z === NATIVO + 1 && haHd) {
+      scaledW = W * 2;
+      scaledH = H * 2;
+      levelBuf = await sharp(srcHdPng, { limitInputPixels: false }).ensureAlpha().raw().toBuffer();
+    } else if (scale === 1) {
+      scaledW = W;
+      scaledH = H;
+      levelBuf = await master.clone().raw().toBuffer();
+    } else {
+      scaledW = Math.max(1, Math.round(W / scale));
+      scaledH = Math.max(1, Math.round(H / scale));
+      levelBuf = await master.clone().resize(scaledW, scaledH, { kernel: "lanczos3" }).raw().toBuffer();
+    }
 
     const originX = artMinX / scale;
     const originY = artMinY / scale;
+    const webpQ = z === NATIVO + 1 ? 82 : z === NATIVO ? 84 : 85;
 
     for (let ty = tyMin; ty <= tyMax; ty++) {
       for (let tx = txMin; tx <= txMax; tx++) {
@@ -69,9 +84,12 @@ async function generaPiramide(srcPng, outDir, skyRgba, label) {
         const dstLeft = interLeft - tileLeft;
         const dstTop = interTop - tileTop;
 
-        const crop = await sharp(levelBuf, { raw: { width: scaledW, height: scaledH, channels: 4 } })
-          .extract({ left: srcLeft, top: srcTop, width: cw, height: ch })
-          .toBuffer();
+        const crop = Buffer.alloc(cw * ch * 4);
+        for (let row = 0; row < ch; row++) {
+          const sOff = ((srcTop + row) * scaledW + srcLeft) * 4;
+          const dOff = row * cw * 4;
+          levelBuf.copy(crop, dOff, sOff, sOff + cw * 4);
+        }
 
         const tileDir = path.join(outDir, String(z), String(tx));
         mkdirSync(tileDir, { recursive: true });
@@ -81,7 +99,7 @@ async function generaPiramide(srcPng, outDir, skyRgba, label) {
           create: { width: TS, height: TS, channels: 4, background: skyRgba },
         })
           .composite([{ input: crop, raw: { width: cw, height: ch, channels: 4 }, left: dstLeft, top: dstTop }])
-          .webp({ quality: z === ZMAX ? 82 : 84, effort: 4 })
+          .webp({ quality: webpQ, effort: 4 })
           .toBuffer();
 
         writeFileSync(tilePath, outBuf);
@@ -91,8 +109,8 @@ async function generaPiramide(srcPng, outDir, skyRgba, label) {
     }
   }
 
-  console.log(`  Piramide ${label}: ${totalTiles} tessere WebP, ${(totalBytes / 1024 / 1024).toFixed(2)} MB.`);
-  return { totalTiles, totalBytes };
+  console.log(`  Piramide ${label} (z${ZMIN}..z${zMaxEff}): ${totalTiles} tessere WebP, ${(totalBytes / 1024 / 1024).toFixed(2)} MB.`);
+  return { totalTiles, totalBytes, zoomMax: zMaxEff };
 }
 
 async function generaDatiViewer(statsBase, statsNeve) {
@@ -161,8 +179,8 @@ async function generaDatiViewer(statsBase, statsNeve) {
       formato: "webp",
       dimensione: TS,
       zoomMin: ZMIN,
-      zoomMax: ZMAX,
-      nativo: ZMAX,
+      zoomMax: statsBase.zoomMax,
+      nativo: NATIVO,
       sfondo: META.skyHex,
       sfondoNeve: "#d8e4ef",
       conteggio: statsBase.totalTiles,
@@ -181,15 +199,15 @@ async function generaDatiViewer(statsBase, statsNeve) {
   writeFileSync(path.join(DATI_OUT, "luoghi.json"), JSON.stringify({ luoghi }, null, 2) + "\n");
   writeFileSync(path.join(DATI_OUT, "webcam.json"), JSON.stringify({ fonte: webcamBase.fonte, webcam }, null, 2) + "\n");
   writeFileSync(path.join(DATI_OUT, "sentieri.json"), JSON.stringify({ fonte: sentieriBase.fonte, sentieri }, null, 2) + "\n");
-  console.log(`  Dati viewer scritti: area.json, luoghi.json (${luoghi.length}), webcam.json (${webcam.length}), sentieri.json (${sentieri.length}).`);
+  console.log(`  Dati viewer scritti: area.json (z${ZMIN}..z${statsBase.zoomMax}, nativo=${NATIVO}), luoghi.json (${luoghi.length}), webcam.json (${webcam.length}), sentieri.json (${sentieri.length}).`);
 }
 
 async function main() {
-  console.log("=== EXPORT PIRAMIDI WEBP CAMPO FELICE ===");
-  const statsBase = await generaPiramide(SRC_BASE, TILES_OUT, { r: 212, g: 223, b: 230, alpha: 1 }, "estate");
+  console.log("=== EXPORT PIRAMIDI WEBP HD CAMPO FELICE ===");
+  const statsBase = await generaPiramide(SRC_BASE, SRC_BASE_HD, TILES_OUT, { r: 212, g: 223, b: 230, alpha: 1 }, "estate");
   let statsNeve = null;
   if (existsSync(SRC_NEVE)) {
-    statsNeve = await generaPiramide(SRC_NEVE, TILES_NEVE_OUT, { r: 216, g: 228, b: 239, alpha: 1 }, "neve");
+    statsNeve = await generaPiramide(SRC_NEVE, SRC_NEVE_HD, TILES_NEVE_OUT, { r: 216, g: 228, b: 239, alpha: 1 }, "neve");
   }
   await generaDatiViewer(statsBase, statsNeve);
 }
