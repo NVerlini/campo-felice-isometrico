@@ -1,0 +1,90 @@
+{
+  "fonte": "https://www.campofelice.it/ita/impianti.php",
+  "nota": "Elenco, sigle, tipi e lunghezze dichiarate dal bollettino ufficiale; usato solo per abbinare le linee OSM. Lo stato aperto/chiuso arriva sempre dal vivo da /api/impianti.",
+  "impianti": [
+    {
+      "sigla": "A",
+      "nome": "Seggiovia Brecciara",
+      "tipo": "seggiovia",
+      "lunghezzaM": 948
+    },
+    {
+      "sigla": "B",
+      "nome": "Seggiovia Monterotondo",
+      "tipo": "seggiovia",
+      "lunghezzaM": 847
+    },
+    {
+      "sigla": "C",
+      "nome": "Seggiovia Campo Felice",
+      "tipo": "seggiovia",
+      "lunghezzaM": 1266
+    },
+    {
+      "sigla": "D",
+      "nome": "Seggiovia Cisterna",
+      "tipo": "seggiovia",
+      "lunghezzaM": 1000
+    },
+    {
+      "sigla": "E",
+      "nome": "Seggiovia Nibbio",
+      "tipo": "seggiovia",
+      "lunghezzaM": 1008
+    },
+    {
+      "sigla": "F",
+      "nome": "Seggiovia Scuola",
+      "tipo": "seggiovia",
+      "lunghezzaM": 482
+    },
+    {
+      "sigla": "G",
+      "nome": "Seggiovia Cerchiare",
+      "tipo": "seggiovia",
+      "lunghezzaM": 761
+    },
+    {
+      "sigla": "H",
+      "nome": "Skilift Pista Dick",
+      "tipo": "skilift",
+      "lunghezzaM": 382
+    },
+    {
+      "sigla": "I",
+      "nome": "Seggiovia Colle Sinistro",
+      "tipo": "seggiovia",
+      "lunghezzaM": 450
+    },
+    {
+      "sigla": "L",
+      "nome": "Seggiovia Colle Destro",
+      "tipo": "seggiovia",
+      "lunghezzaM": 639
+    },
+    {
+      "sigla": "N",
+      "nome": "Tappeto Innamorati",
+      "tipo": "tappeto",
+      "lunghezzaM": 65
+    },
+    {
+      "sigla": "O",
+      "nome": "Skilift Snow Park",
+      "tipo": "skilift",
+      "lunghezzaM": 227
+    },
+    {
+      "sigla": "P",
+      "nome": "Tappeto Snow Tubing",
+      "tipo": "tappeto",
+      "lunghezzaM": 65
+    },
+    {
+      "sigla": "Q",
+      "nome": "Tappeto Scuola Campo Felice",
+      "tipo": "tappeto",
+      "lunghezzaM": 120
+    }
+  ]
+}

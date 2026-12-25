@@ -1,0 +1,685 @@
+{
+ "fonteGeometrie": "OpenStreetMap contributors (ODbL)",
+ "fonteQuote": "Copernicus DEM GLO-30 Public (ESA / AWS Open Data)",
+ "fonteImpianti": "https://www.campofelice.it/ita/impianti.php",
+ "sistemaCoordinate": "coordinate d'arte isometriche (artX/artY), identiche a quelle dei pin",
+ "impianti": [
+  {
+   "id": "osm-way-48164112",
+   "osm": "way/48164112",
+   "nomeOsm": "Cisterna",
+   "sigla": "D",
+   "nome": "Seggiovia Cisterna",
+   "tipo": "seggiovia",
+   "aerialway": "chair_lift",
+   "lunghezzaOsmM": 733,
+   "quotaValleM": 1651,
+   "quotaMonteM": 1919,
+   "altezzaCavoM": 9,
+   "punti": [
+    [
+     84.3,
+     -268
+    ],
+    [
+     61.5,
+     -256.7
+    ],
+    [
+     4.3,
+     -239.3
+    ],
+    [
+     -36,
+     -227.9
+    ],
+    [
+     -57.5,
+     -224.8
+    ],
+    [
+     -105.3,
+     -216
+    ],
+    [
+     -182.9,
+     -205.3
+    ],
+    [
+     -214.8,
+     -199.7
+    ],
+    [
+     -253.9,
+     -188.9
+    ],
+    [
+     -324.7,
+     -175.2
+    ],
+    [
+     -349.8,
+     -171.4
+    ],
+    [
+     -376.1,
+     -162.8
+    ]
+   ]
+  },
+  {
+   "id": "osm-way-48164148",
+   "osm": "way/48164148",
+   "nomeOsm": "Snow Park",
+   "sigla": "O",
+   "nome": "Skilift Snow Park",
+   "tipo": "skilift",
+   "aerialway": "t-bar",
+   "lunghezzaOsmM": 215,
+   "quotaValleM": 1612,
+   "quotaMonteM": 1641,
+   "altezzaCavoM": 4,
+   "punti": [
+    [
+     138.6,
+     -503.8
+    ],
+    [
+     143,
+     -491
+    ],
+    [
+     179.3,
+     -401.6
+    ]
+   ]
+  },
+  {
+   "id": "osm-way-48164154",
+   "osm": "way/48164154",
+   "nomeOsm": "Scuola Brecciara",
+   "sigla": null,
+   "nome": null,
+   "tipo": "tappeto",
+   "aerialway": "magic_carpet",
+   "lunghezzaOsmM": 80,
+   "quotaValleM": 1421,
+   "quotaMonteM": 1435,
+   "altezzaCavoM": 4,
+   "punti": [
+    [
+     987.9,
+     -193.5
+    ],
+    [
+     925.6,
+     -192.6
+    ]
+   ]
+  },
+  {
+   "id": "osm-way-48164203",
+   "osm": "way/48164203",
+   "nomeOsm": "Colle Destro",
+   "sigla": "L",
+   "nome": "Seggiovia Colle Destro",
+   "tipo": "seggiovia",
+   "aerialway": "chair_lift",
+   "lunghezzaOsmM": 604,
+   "quotaValleM": 1718,
+   "quotaMonteM": 1911,
+   "altezzaCavoM": 9,
+   "punti": [
+    [
+     -945.5,
+     -834.9
+    ],
+    [
+     -954.9,
+     -833.3
+    ],
+    [
+     -986.1,
+     -828
+    ],
+    [
+     -1047,
+     -828.9
+    ],
+    [
+     -1120.4,
+     -824.7
+    ],
+    [
+     -1172.7,
+     -830.2
+    ],
+    [
+     -1242.6,
+     -839.9
+    ],
+    [
+     -1306,
+     -851.2
+    ],
+    [
+     -1353.1,
+     -858.5
+    ],
+    [
+     -1394.4,
+     -861.3
+    ],
+    [
+     -1413.9,
+     -861
+    ]
+   ]
+  },
+  {
+   "id": "osm-way-48164207",
+   "osm": "way/48164207",
+   "nomeOsm": "Colle Sinistro",
+   "sigla": "I",
+   "nome": "Seggiovia Colle Sinistro",
+   "tipo": "seggiovia",
+   "aerialway": "chair_lift",
+   "lunghezzaOsmM": 445,
+   "quotaValleM": 1720,
+   "quotaMonteM": 1896,
+   "altezzaCavoM": 9,
+   "punti": [
+    [
+     -864.6,
+     -800.3
+    ],
+    [
+     -879.4,
+     -786.8
+    ],
+    [
+     -900.5,
+     -773
+    ],
+    [
+     -927.3,
+     -755.4
+    ],
+    [
+     -957.8,
+     -735.1
+    ],
+    [
+     -999.4,
+     -708.2
+    ],
+    [
+     -1022.5,
+     -694.4
+    ],
+    [
+     -1024.6,
+     -692.9
+    ],
+    [
+     -1037.7,
+     -680.4
+    ]
+   ]
+  },
+  {
+   "id": "osm-way-48164307",
+   "osm": "way/48164307",
+   "nomeOsm": "Cerchiare",
+   "sigla": "G",
+   "nome": "Seggiovia Cerchiare",
+   "tipo": "seggiovia",
+   "aerialway": "chair_lift",
+   "lunghezzaOsmM": 740,
+   "quotaValleM": 1537,
+   "quotaMonteM": 1754,
+   "altezzaCavoM": 9,
+   "punti": [
+    [
+     -245.9,
+     -900.6
+    ],
+    [
+     -307.2,
+     -876.7
+    ],
+    [
+     -363.9,
+     -859.9
+    ],
+    [
+     -430.3,
+     -837.5
+    ],
+    [
+     -475.3,
+     -826.1
+    ],
+    [
+     -509.1,
+     -821.9
+    ],
+    [
+     -567.9,
+     -815.6
+    ],
+    [
+     -625.5,
+     -807.4
+    ],
+    [
+     -670.8,
+     -796
+    ],
+    [
+     -700.6,
+     -782.4
+    ],
+    [
+     -718.7,
+     -772.8
+    ]
+   ]
+  },
+  {
+   "id": "osm-way-76779632",
+   "osm": "way/76779632",
+   "nomeOsm": "Campo Felice",
+   "sigla": "C",
+   "nome": "Seggiovia Campo Felice",
+   "tipo": "seggiovia",
+   "aerialway": "chair_lift",
+   "lunghezzaOsmM": 1275,
+   "quotaValleM": 1544,
+   "quotaMonteM": 1722,
+   "altezzaCavoM": 9,
+   "punti": [
+    [
+     38.8,
+     -787.2
+    ],
+    [
+     52.6,
+     -751.2
+    ],
+    [
+     72.2,
+     -706.9
+    ],
+    [
+     98.1,
+     -639.2
+    ],
+    [
+     122.8,
+     -577.2
+    ],
+    [
+     143.7,
+     -518.6
+    ],
+    [
+     161,
+     -469.7
+    ],
+    [
+     178.3,
+     -429.5
+    ],
+    [
+     196.4,
+     -381.2
+    ],
+    [
+     224.3,
+     -315.5
+    ],
+    [
+     248.9,
+     -253.6
+    ],
+    [
+     271.1,
+     -203.4
+    ],
+    [
+     278.6,
+     -185.6
+    ]
+   ]
+  },
+  {
+   "id": "osm-way-76779634",
+   "osm": "way/76779634",
+   "nomeOsm": "Monte Rotondo",
+   "sigla": "B",
+   "nome": "Seggiovia Monterotondo",
+   "tipo": "seggiovia",
+   "aerialway": "chair_lift",
+   "lunghezzaOsmM": 783,
+   "quotaValleM": 1656,
+   "quotaMonteM": 1945,
+   "altezzaCavoM": 9,
+   "punti": [
+    [
+     73,
+     -232.9
+    ],
+    [
+     81.8,
+     -210.1
+    ],
+    [
+     97.6,
+     -172
+    ],
+    [
+     127.1,
+     -110.8
+    ],
+    [
+     147.9,
+     -87.2
+    ],
+    [
+     159.8,
+     -72.3
+    ],
+    [
+     172.2,
+     -53.8
+    ],
+    [
+     183.9,
+     -32.1
+    ],
+    [
+     191.7,
+     -13.4
+    ],
+    [
+     201.2,
+     11.8
+    ],
+    [
+     209.6,
+     36.7
+    ]
+   ]
+  },
+  {
+   "id": "osm-way-76779635",
+   "osm": "way/76779635",
+   "nomeOsm": "Brecciara",
+   "sigla": "A",
+   "nome": "Seggiovia Brecciara",
+   "tipo": "seggiovia",
+   "aerialway": "chair_lift",
+   "lunghezzaOsmM": 886,
+   "quotaValleM": 1420,
+   "quotaMonteM": 1717,
+   "altezzaCavoM": 9,
+   "punti": [
+    [
+     1028.7,
+     -161.1
+    ],
+    [
+     1008.2,
+     -157.7
+    ],
+    [
+     971.2,
+     -155.1
+    ],
+    [
+     863.6,
+     -146.4
+    ],
+    [
+     746.6,
+     -142.9
+    ],
+    [
+     620.5,
+     -149.9
+    ],
+    [
+     550.1,
+     -155.6
+    ],
+    [
+     483.3,
+     -165.6
+    ],
+    [
+     427.4,
+     -181.6
+    ],
+    [
+     403.6,
+     -184.1
+    ],
+    [
+     376.8,
+     -183.2
+    ],
+    [
+     352.4,
+     -180.3
+    ]
+   ]
+  },
+  {
+   "id": "osm-way-76779636",
+   "osm": "way/76779636",
+   "nomeOsm": "Nibbio",
+   "sigla": "E",
+   "nome": "Seggiovia Nibbio",
+   "tipo": "seggiovia",
+   "aerialway": "chair_lift",
+   "lunghezzaOsmM": 947,
+   "quotaValleM": 1580,
+   "quotaMonteM": 1904,
+   "altezzaCavoM": 9,
+   "punti": [
+    [
+     -109.3,
+     -651.4
+    ],
+    [
+     -156.7,
+     -631.5
+    ],
+    [
+     -194.5,
+     -623.1
+    ],
+    [
+     -237.2,
+     -617.9
+    ],
+    [
+     -284.7,
+     -612.9
+    ],
+    [
+     -328.5,
+     -604.4
+    ],
+    [
+     -379.8,
+     -591.4
+    ],
+    [
+     -429.7,
+     -574.3
+    ],
+    [
+     -480.6,
+     -551.8
+    ],
+    [
+     -538.5,
+     -526.4
+    ],
+    [
+     -575.8,
+     -513.3
+    ],
+    [
+     -617.7,
+     -499.1
+    ],
+    [
+     -677.7,
+     -481.6
+    ]
+   ]
+  },
+  {
+   "id": "osm-way-76779888",
+   "osm": "way/76779888",
+   "nomeOsm": "Skilift Pista Dick",
+   "sigla": "H",
+   "nome": "Skilift Pista Dick",
+   "tipo": "skilift",
+   "aerialway": "platter",
+   "lunghezzaOsmM": 321,
+   "quotaValleM": 1536,
+   "quotaMonteM": 1602,
+   "altezzaCavoM": 4,
+   "punti": [
+    [
+     -217.5,
+     -869.8
+    ],
+    [
+     -267.6,
+     -841.3
+    ],
+    [
+     -342.9,
+     -810.5
+    ],
+    [
+     -405.7,
+     -784.5
+    ]
+   ]
+  },
+  {
+   "id": "osm-way-324372028",
+   "osm": "way/324372028",
+   "nomeOsm": "Snow Tubing",
+   "sigla": "P",
+   "nome": "Tappeto Snow Tubing",
+   "tipo": "tappeto",
+   "aerialway": "magic_carpet",
+   "lunghezzaOsmM": 62,
+   "quotaValleM": 1539,
+   "quotaMonteM": 1548,
+   "altezzaCavoM": 4,
+   "punti": [
+    [
+     -71.8,
+     -858.2
+    ],
+    [
+     -109.4,
+     -840.6
+    ]
+   ]
+  },
+  {
+   "id": "osm-way-324372029",
+   "osm": "way/324372029",
+   "nomeOsm": "Baby Campo Felice",
+   "sigla": null,
+   "nome": null,
+   "tipo": "manovia",
+   "aerialway": "rope_tow",
+   "lunghezzaOsmM": 82,
+   "quotaValleM": 1543,
+   "quotaMonteM": 1551,
+   "altezzaCavoM": 4,
+   "punti": [
+    [
+     24.5,
+     -783.1
+    ],
+    [
+     39.6,
+     -742.2
+    ]
+   ]
+  },
+  {
+   "id": "osm-way-1347744805",
+   "osm": "way/1347744805",
+   "nomeOsm": null,
+   "sigla": "Q",
+   "nome": "Tappeto Scuola Campo Felice",
+   "tipo": "tappeto",
+   "aerialway": "magic_carpet",
+   "lunghezzaOsmM": 120,
+   "quotaValleM": 1536,
+   "quotaMonteM": 1541,
+   "altezzaCavoM": 4,
+   "punti": [
+    [
+     18.1,
+     -876
+    ],
+    [
+     17.6,
+     -811.2
+    ]
+   ]
+  },
+  {
+   "id": "osm-way-1347744808",
+   "osm": "way/1347744808",
+   "nomeOsm": "Scuola",
+   "sigla": "F",
+   "nome": "Seggiovia Scuola",
+   "tipo": "seggiovia",
+   "aerialway": "chair_lift",
+   "lunghezzaOsmM": 470,
+   "quotaValleM": 1540,
+   "quotaMonteM": 1605,
+   "altezzaCavoM": 9,
+   "punti": [
+    [
+     -17.5,
+     -834.1
+    ],
+    [
+     -27.9,
+     -830
+    ],
+    [
+     -94.2,
+     -813.5
+    ],
+    [
+     -167,
+     -791.1
+    ],
+    [
+     -236.1,
+     -767.1
+    ],
+    [
+     -334.3,
+     -728.3
+    ]
+   ]
+  }
+ ]
+}

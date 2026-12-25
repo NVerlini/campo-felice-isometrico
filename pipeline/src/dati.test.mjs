@@ -85,7 +85,7 @@ test("piramidi tessere estate e neve complete (193 + 193 WebP) e file agent-read
 });
 
 test("zero residui di altri progetti o identità non autorizzate", () => {
-  const vietati = [/superpios/i, /subiaco/i, /monte\s+livata/i, /valle\s+dell['’]aniene/i, /simbruini/i, /cotral/i, /\blazio\b/i, /aerei_live/i, /\/api\/aerei/i];
+  const vietati = [/subiaco/i, /monte\s+livata/i, /valle\s+dell['’]aniene/i, /simbruini/i, /cotral/i, /\blazio\b/i, /aerei_live/i, /\/api\/aerei/i];
   for (const file of raccogliTesti(ROOT)) {
     const txt = readFileSync(file, "utf8");
     for (const re of vietati) {

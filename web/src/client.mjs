@@ -10,6 +10,7 @@
  */
 import { creaGestorePuntatori, zoomAdatto, limitaCentro, daAt } from "./contenuti.mjs";
 import { faseLuce, orariSole, oraEsattaRoma, CENTRO_CAMPO_FELICE } from "./sole.mjs";
+import { creaAnimazioneImpianti } from "./impianti-animazione.mjs";
 
 const MONTE_ROTONDO = { lat: 42.1983263, lon: 13.482705, quotaM: 2060 };
 const DEFAULT_WORKER_API = "https://campo-felice-isometrico-mcp.nicolaverlini.workers.dev";
@@ -156,11 +157,12 @@ function descriviAqi(val, lingua) {
 }
 
 async function avvia() {
-  const [areaRes, luoghiRes, webcamRes, sentieriRes] = await Promise.all([
+  const [areaRes, luoghiRes, webcamRes, sentieriRes, lineeImpiantiRes] = await Promise.all([
     fetch("dati/area.json"),
     fetch("dati/luoghi.json"),
     fetch("dati/webcam.json"),
     fetch("dati/sentieri.json"),
+    fetch("dati/impianti-linee.json"),
   ]);
   if (!areaRes.ok || !luoghiRes.ok) throw new Error("Impossibile caricare i dati della mappa");
   const area = await areaRes.json();
@@ -169,11 +171,17 @@ async function avvia() {
   const sentieriData = sentieriRes.ok ? await sentieriRes.json() : { sentieri: [] };
   const webcams = webcamData.webcam || [];
   const sentieri = sentieriData.sentieri || [];
+  const lineeImpianti = lineeImpiantiRes.ok ? (await lineeImpiantiRes.json()).impianti || [] : [];
 
   const appEl = document.getElementById("app");
   const mappaEl = document.getElementById("mappa");
   const tessereEl = document.getElementById("tessere");
   const pinsEl = document.getElementById("pins");
+  const impiantiCanvas = document.getElementById("impianti-anim");
+  const animazioneImpianti = impiantiCanvas && lineeImpianti.length
+    ? creaAnimazioneImpianti({ canvas: impiantiCanvas, mappaEl, linee: lineeImpianti, nativo: area.tile.nativo })
+    : null;
+  if (animazioneImpianti) window.__campoFeliceImpianti = () => animazioneImpianti.stato();
   const schedaEl = document.getElementById("scheda");
   const schedaWcEl = document.getElementById("scheda-webcam");
   const guidaEl = document.getElementById("guida");
@@ -412,6 +420,7 @@ async function avvia() {
     stato.cy = cy;
     renderTessere();
     renderPins();
+    animazioneImpianti?.impostaVista({ cx: stato.cx, cy: stato.cy, zoom: stato.zoom });
   }
 
   function chiudiPannelliMobile() {
@@ -757,18 +766,23 @@ async function avvia() {
     if (e.button && e.button !== 0) return;
     const suPin = Boolean(e.target.closest?.(".pin"));
     if (suPin) return;
-    try { mappaEl.setPointerCapture(e.pointerId); } catch {}
+    if (e.pointerType === "mouse") { try { mappaEl.setPointerCapture(e.pointerId); } catch {} }
     gestore.giu({ id: e.pointerId, x: e.clientX, y: e.clientY, tipo: e.pointerType || "touch", suPin, now: performance.now() });
   });
 
-  mappaEl.addEventListener("pointermove", (e) => {
+  window.addEventListener("pointermove", (e) => {
     const rect = mappaEl.getBoundingClientRect();
     const r = gestore.muovi(
       { id: e.pointerId, x: e.clientX, y: e.clientY, now: performance.now() },
       stato,
       { rect, w: mappaEl.clientWidth, h: mappaEl.clientHeight, nativo: NATIVO, limiti: limitiZoom() }
     );
-    if (r.cambiato) aggiornaVista();
+    if (r.cambiato) {
+      stato.zoom = r.zoom;
+      stato.cx = r.cx;
+      stato.cy = r.cy;
+      aggiornaVista();
+    }
   });
 
   const rilasciaPuntatore = (e) => {
@@ -778,8 +792,8 @@ async function avvia() {
       chiudiWebcam();
     }
   };
-  mappaEl.addEventListener("pointerup", rilasciaPuntatore);
-  mappaEl.addEventListener("pointercancel", (e) => gestore.su({ id: e.pointerId, annullato: true, now: performance.now() }));
+  window.addEventListener("pointerup", rilasciaPuntatore);
+  window.addEventListener("pointercancel", (e) => gestore.su({ id: e.pointerId, tipoEvento: "pointercancel", now: performance.now() }));
   mappaEl.addEventListener("lostpointercapture", (e) => gestore.su({ id: e.pointerId, annullato: true, now: performance.now() }));
 
   // Blocca pinch nativo di iOS Safari
@@ -910,6 +924,7 @@ async function avvia() {
     }
     if (imp && typeof imp.impiantiAperti === "number") {
       impiantiLive = imp;
+      animazioneImpianti?.impostaLive(imp);
     }
     aggiornaBoxImpianti();
     aggiornaTestoMeteo();
