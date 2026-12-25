@@ -222,3 +222,28 @@ export function daAt(search) {
   const m = new URLSearchParams(search).get("at")?.match(/^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/);
   return m ? { lat: Number(m[1]), lon: Number(m[2]) } : null;
 }
+
+/**
+ * Comparsa progressiva dei pin in base allo zoom RELATIVO alla vista panoramica (fit),
+ * così le soglie funzionano allo stesso modo su iPhone, Android e PC (dove il fit è più alto).
+ * - zRel < principali: mappa pulita, nessun pin né webcam
+ * - principali <= zRel < dettaglio: solo pochi riferimenti principali, compatti
+ * - dettaglio <= zRel < webcam: compaiono gli altri luoghi di dettaglio
+ * - zRel >= webcam: compaiono anche le webcam
+ */
+export const SOGLIE_PIN = Object.freeze({ principali: 1.2, dettaglio: 2.2, webcam: 2.65 });
+export const LUOGHI_PRINCIPALI = Object.freeze(["campo-felice", "monte-cagno", "monte-cefalone", "monte-rotondo"]);
+
+export function livelloPin(zoom, fit) {
+  const zRel = zoom - fit;
+  return {
+    zRel,
+    principali: zRel >= SOGLIE_PIN.principali,
+    dettaglio: zRel >= SOGLIE_PIN.dettaglio,
+    webcam: zRel >= SOGLIE_PIN.webcam,
+  };
+}
+
+export function luogoPrincipale(l) {
+  return LUOGHI_PRINCIPALI.includes(l.id);
+}

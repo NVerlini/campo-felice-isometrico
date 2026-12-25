@@ -988,7 +988,7 @@ button {
   z-index: 2;
 }
 
-/* Badge logo ufficiale (Sci Club Lupo): cerchio centrato sul punto della mappa */
+/* Badge con logo: cerchio centrato sul punto della mappa */
 .pin.logo {
   transform: translate(-50%, -50%);
   flex-direction: column;
@@ -1072,4 +1072,63 @@ button {
 }
 #scheda-osm[hidden] {
   display: none;
+}
+
+/* === Pin compatti e stabili: dimensione fissa in px CSS a ogni zoom, comparsa in dissolvenza === */
+.pin {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.32s ease, visibility 0s linear 0.32s, background 0.14s ease;
+}
+.pin.visibile {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.32s ease, visibility 0s linear 0s, background 0.14s ease;
+}
+.pin.compatto,
+.pin.webcam.compatto {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  gap: 0;
+  justify-content: center;
+  border-width: 1.5px;
+}
+.pin.compatto .pin-dot {
+  width: 9px;
+  height: 9px;
+}
+.pin.webcam.compatto .pin-cam-ico svg {
+  width: 12px;
+  height: 12px;
+  display: block;
+}
+/* Il passaggio del mouse non deve ingrandire il marcatore: resta della stessa misura */
+.pin.compatto:hover,
+.pin.compatto:focus-visible {
+  transform: translate(-50%, -100%);
+  padding: 0;
+  gap: 0;
+}
+.pin.compatto:hover .pin-lbl,
+.pin.compatto:focus-visible .pin-lbl {
+  display: none;
+}
+.pin.attivo {
+  transform: translate(-50%, -100%);
+}
+@media (max-width: 680px) {
+  .pin.compatto,
+  .pin.webcam.compatto {
+    width: 22px;
+    height: 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pin,
+  .pin.visibile {
+    transition: none;
+  }
 }

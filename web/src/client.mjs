@@ -8,7 +8,7 @@
  *
  * Copyright (c) 2026 Nicola Verlini (MIT)
  */
-import { creaGestorePuntatori, zoomAdatto, limitaCentro, daAt } from "./contenuti.mjs";
+import { creaGestorePuntatori, zoomAdatto, limitaCentro, daAt, livelloPin, luogoPrincipale } from "./contenuti.mjs";
 import { faseLuce, orariSole, oraEsattaRoma, CENTRO_CAMPO_FELICE } from "./sole.mjs";
 import { creaAnimazioneImpianti } from "./impianti-animazione.mjs";
 
@@ -305,16 +305,29 @@ async function avvia() {
     }
   }
 
+  function nascondiPin(btn) {
+    btn.classList.remove("visibile");
+    btn.setAttribute("aria-hidden", "true");
+    btn.tabIndex = -1;
+  }
+
+  function mostraPin(btn) {
+    btn.style.display = "inline-flex";
+    btn.classList.add("visibile");
+    btn.removeAttribute("aria-hidden");
+    btn.tabIndex = 0;
+  }
+
   // Costruzione pin luoghi + pin webcam ufficiali sulla mappa
   const pinEls = new Map();
   for (const l of luoghi) {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "pin";
+    btn.className = "pin compatto";
     btn.dataset.id = l.id;
     btn.dataset.gruppo = l.gruppo;
     if (l.logo) {
-      // Badge con logo ufficiale (es. Sci Club Lupo): cerchio centrato sul punto, etichetta sotto
+      // Badge con logo ufficiale (es. logo ufficiale): cerchio centrato sul punto, etichetta sotto
       btn.classList.add("logo");
       btn.innerHTML = '<img class="pin-logo" alt="" decoding="async"><span class="pin-lbl"></span>';
       const img = btn.querySelector(".pin-logo");
@@ -338,7 +351,7 @@ async function avvia() {
   for (const wc of webcams) {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "pin webcam";
+    btn.className = "pin webcam compatto";
     btn.dataset.id = wc.id;
     btn.dataset.gruppo = "webcam";
     btn.title = wc.nome + " (" + wc.altitudineUfficialeM + " m)";
@@ -368,49 +381,49 @@ async function avvia() {
     const h = mappaEl.clientHeight || window.innerHeight;
     const s = 2 ** (stato.zoom - NATIVO);
     const lim = limitiZoom();
-    // Comparsa progressiva allo zoom mappa pulitissima in panoramica!
-    const zRel = stato.zoom - lim.fit;
+    // Comparsa progressiva basata sullo zoom relativo alla panoramica (uguale su mobile e PC)
+    const livello = livelloPin(stato.zoom, lim.fit);
     const filtroEsplicito = gruppoAttivo !== "tutti";
-    const mostraLuoghiBase = filtroEsplicito || zRel >= 0.75;
-    const mostraTuttiLuoghi = filtroEsplicito || zRel >= 1.55;
-    const mostraWebcam = gruppoAttivo === "webcam" || zRel >= 1.65;
+    const mostraLuoghiBase = filtroEsplicito || livello.principali;
+    const mostraTuttiLuoghi = filtroEsplicito || livello.dettaglio;
+    const mostraWebcam = gruppoAttivo === "webcam" || livello.webcam;
 
     const occupati = [];
     const urta = (a, b) => !(a.r <= b.l || a.l >= b.r || a.b <= b.t || a.t >= b.b);
 
-    const priorita = (l) => (selezionato?.id === l.id ? 0 : l.logo ? 1 : l.id === "campo-felice" ? 1 : l.gruppo === "cime" ? 2 : l.gruppo === "stazione" ? 3 : 4);
+    const priorita = (l) => (selezionato?.id === l.id ? 0 : l.id === "campo-felice" ? 1 : luogoPrincipale(l) ? 2 : l.gruppo === "cime" ? 3 : l.gruppo === "stazione" ? 4 : 5);
     const ordinati = [...luoghi].sort((a, b) => priorita(a) - priorita(b));
 
     for (const l of ordinati) {
       const btn = pinEls.get(l.id);
       const attivo = selezionato?.id === l.id;
       const prio = priorita(l);
-      const consentitoDaZoom = attivo || mostraTuttiLuoghi || (mostraLuoghiBase && prio <= 2);
+      const consentitoDaZoom = attivo || mostraTuttiLuoghi || (mostraLuoghiBase && luogoPrincipale(l));
       if (!luogoVisibile(l) || !consentitoDaZoom) {
-        btn.style.display = "none";
+        nascondiPin(btn);
         continue;
       }
       const sx = (l.artX - stato.cx) * s + w / 2;
       const sy = (l.artY - stato.cy) * s + h / 2;
       if (sx < -40 || sx > w + 40 || sy < -40 || sy > h + 40) {
-        btn.style.display = "none";
+        nascondiPin(btn);
         continue;
       }
-      const nome = lingua === "en" ? l.nomeEn : l.nome;
-      const estW = Math.min(180, nome.length * 6.8 + 26);
-      // Il badge logo resta centrato sul punto: ingombro cerchio + etichetta sottostante
-      const box = l.logo
-        ? { l: sx - Math.max(estW, 48) / 2 - 4, r: sx + Math.max(estW, 48) / 2 + 4, t: sy - 26, b: sy + 44 }
-        : { l: sx - estW / 2 - 4, r: sx + estW / 2 + 4, t: sy - 28, b: sy + 4 };
-      const collide = !attivo && !l.logo && occupati.some((o) => urta(box, o));
+      // Ingombro del solo marcatore compatto (dimensione fissa in px CSS, indipendente dallo zoom)
+      const box = { l: sx - 15, r: sx + 15, t: sy - 30, b: sy + 2 };
+      const collide = !attivo && occupati.some((o) => urta(box, o));
+      if (collide) {
+        nascondiPin(btn);
+        continue;
+      }
 
       btn.classList.toggle("attivo", attivo);
-      btn.classList.toggle("compatto", collide);
-      btn.style.display = "inline-flex";
+      btn.classList.toggle("compatto", !attivo);
+      mostraPin(btn);
       btn.style.left = sx.toFixed(1) + "px";
       btn.style.top = sy.toFixed(1) + "px";
-      btn.style.zIndex = attivo ? "25" : collide ? "5" : "10";
-      occupati.push(collide ? { l: sx - 10, r: sx + 10, t: sy - 20, b: sy } : box);
+      btn.style.zIndex = attivo ? "25" : "10";
+      occupati.push(box);
     }
 
     // Pin webcam: nascosti in panoramica per mappa pulita, compaiono allo zoom o con filtro Webcam
@@ -418,27 +431,29 @@ async function avvia() {
       const btn = wcPinEls.get(wc.id);
       const attivo = webcamAttiva?.id === wc.id;
       if (!webcamVisibile() || (!attivo && !mostraWebcam)) {
-        btn.style.display = "none";
+        nascondiPin(btn);
         continue;
       }
       const sx = (wc.artX - stato.cx) * s + w / 2;
       const sy = (wc.artY - stato.cy) * s + h / 2;
       if (sx < -40 || sx > w + 40 || sy < -40 || sy > h + 40) {
-        btn.style.display = "none";
+        nascondiPin(btn);
         continue;
       }
-      const nome = lingua === "en" ? wc.nomeEn : wc.nome;
-      const estW = Math.min(170, nome.length * 6.4 + 32);
-      const box = { l: sx - estW / 2 - 4, r: sx + estW / 2 + 4, t: sy - 28, b: sy + 4 };
-      const collide = !attivo && (gruppoAttivo !== "webcam" || occupati.some((o) => urta(box, o)));
+      const box = { l: sx - 16, r: sx + 16, t: sy - 32, b: sy + 2 };
+      const collide = !attivo && occupati.some((o) => urta(box, o));
+      if (collide) {
+        nascondiPin(btn);
+        continue;
+      }
 
       btn.classList.toggle("attivo", attivo);
-      btn.classList.toggle("compatto", collide);
-      btn.style.display = "inline-flex";
+      btn.classList.toggle("compatto", !attivo);
+      mostraPin(btn);
       btn.style.left = sx.toFixed(1) + "px";
       btn.style.top = sy.toFixed(1) + "px";
       btn.style.zIndex = attivo ? "28" : gruppoAttivo === "webcam" ? "16" : "12";
-      occupati.push(collide ? { l: sx - 12, r: sx + 12, t: sy - 22, b: sy } : box);
+      occupati.push(box);
     }
   }
 
