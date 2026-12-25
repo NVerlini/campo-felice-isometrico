@@ -1,16 +1,8 @@
 /**
  * Corrispondenza tra le linee degli impianti di risalita OpenStreetMap e gli impianti
  * del bollettino ufficiale campofelice.it, ed esportazione delle linee proiettate
- * in coordinate d'arte isometriche (le stesse artX/artY usate dai pin).
- *
- * Regole di abbinamento (nessun dato inventato):
- *  1. nome OSM presente -> confronto sul nome normalizzato (minuscole, senza accenti,
- *     senza il tipo "seggiovia/skilift/tappeto/...", senza spazi e punteggiatura),
- *     con tipo di impianto compatibile. Es. "Monte Rotondo" == "Seggiovia Monterotondo".
- *  2. linea OSM senza nome -> solo se esiste un unico impianto ufficiale dello stesso tipo
- *     la cui lunghezza dichiarata coincide con quella misurata sulla geometria OSM (±3%)
- *     e che non è già abbinato per nome.
- *  3. altrimenti nessun abbinamento (sigla null): la linea non viene mai animata.
+ * in coordinate d'arte isometriche (le stesse artX/artY usate dai pin), inclusi
+ * piloni reali OSM (aerialway=pylon) e stazioni (aerialway=station).
  *
  * Copyright (c) 2026 Nicola Verlini (MIT)
  */
@@ -61,10 +53,16 @@ export function lunghezzaMetri(punti) {
   return tot;
 }
 
-/**
- * Abbina una linea OSM { nome, aerialway, lunghezzaM } alla lista ufficiale
- * [{ sigla, nome, tipo, lunghezzaM }]. Restituisce l'impianto ufficiale o null.
- */
+function distGeoM(a, b) {
+  const rad = Math.PI / 180;
+  const dx = (a.lon - b.lon) * Math.cos(((a.lat + b.lat) / 2) * rad) * 111320;
+  const dy = (a.lat - b.lat) * 111320;
+  return Math.hypot(dx, dy);
+}
+
+const r1 = (v) => Math.round(v * 10) / 10;
+const r3 = (v) => Math.round(v * 1000) / 1000;
+
 export function abbinaImpianto(lineaOsm, ufficiali, giaAbbinati = new Set()) {
   const tipo = tipoDaOsm(lineaOsm.aerialway);
   if (!tipo) return null;
@@ -83,11 +81,9 @@ export function abbinaImpianto(lineaOsm, ufficiali, giaAbbinati = new Set()) {
   return candidati.length === 1 ? candidati[0] : null;
 }
 
-/** Abbina tutte le linee OSM; garantisce che ogni impianto ufficiale sia usato al massimo una volta. */
 export function abbinaTutti(lineeOsm, ufficiali) {
   const risultato = new Map();
   const usati = new Set();
-  // Prima i nomi (più affidabili), poi le linee senza nome.
   const ordinate = [...lineeOsm].sort((a, b) => (a.nome ? 0 : 1) - (b.nome ? 0 : 1));
   for (const l of ordinate) {
     const u = abbinaImpianto(l, ufficiali, usati);
@@ -108,6 +104,9 @@ export async function esportaLineeImpianti(root) {
   const dem = await apriDem(path.join(root, "data/raw/dem", `${cfg.dem.tile}.tif`));
   const quadro = creaQuadro(cfg);
 
+  const nodiPiloni = osm.elements.filter((e) => e.type === "node" && e.tags?.aerialway === "pylon");
+  const nodiStazioni = osm.elements.filter((e) => e.type === "node" && e.tags?.aerialway === "station");
+
   const linee = osm.elements
     .filter((e) => e.type === "way" && e.tags?.aerialway && Array.isArray(e.geometry))
     .map((e) => ({
@@ -124,17 +123,65 @@ export async function esportaLineeImpianti(root) {
   const impianti = linee.map((l) => {
     const u = abbinati.get(l.id);
     const tipo = tipoDaOsm(l.aerialway);
-    // Stessa quota del cavo disegnato nel render: +9 m seggiovie, +4 m altri impianti.
     const hCavo = l.aerialway === "chair_lift" ? 9 : 4;
-    const quote = l.geometry.map((g) => dem.campione(g.lat, g.lon));
-    let punti = l.geometry.map((g, i) => {
-      const p = quadro.daGeo(g.lat, g.lon, quote[i] + hCavo);
-      return [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10];
+    const quoteRaw = l.geometry.map((g) => dem.campione(g.lat, g.lon));
+    const versoMonte = quoteRaw[quoteRaw.length - 1] >= quoteRaw[0];
+    const geomOrd = versoMonte ? l.geometry : [...l.geometry].reverse();
+    const qOrd = versoMonte ? quoteRaw : [...quoteRaw].reverse();
+
+    const punti = geomOrd.map((g, i) => {
+      const p = quadro.daGeo(g.lat, g.lon, qOrd[i] + hCavo);
+      return [r1(p.x), r1(p.y)];
     });
-    // Orienta la linea dalla stazione a valle a quella a monte (DEM reale).
-    const versoMonte = quote[quote.length - 1] >= quote[0];
-    if (!versoMonte) punti = punti.reverse();
-    const qOrd = versoMonte ? quote : [...quote].reverse();
+    const puntiTerra = geomOrd.map((g, i) => {
+      const p = quadro.daGeo(g.lat, g.lon, qOrd[i]);
+      return [r1(p.x), r1(p.y)];
+    });
+
+    // Tangente unitaria locale al vertice i in coordinate d'arte
+    const tangente = (i) => {
+      const a = punti[Math.max(0, i - 1)];
+      const b = punti[Math.min(punti.length - 1, i + 1)];
+      const dx = b[0] - a[0];
+      const dy = b[1] - a[1];
+      const len = Math.hypot(dx, dy) || 1;
+      return [dx / len, dy / len];
+    };
+
+    // Piloni reali OSM lungo i vertici della linea
+    const piloni = [];
+    for (let i = 0; i < geomOrd.length; i++) {
+      const g = geomOrd[i];
+      const py = nodiPiloni.find((n) => distGeoM(n, g) < 3.5);
+      if (!py) continue;
+      const [dx, dy] = tangente(i);
+      piloni.push({
+        xTerra: puntiTerra[i][0],
+        yTerra: puntiTerra[i][1],
+        xCavo: punti[i][0],
+        yCavo: punti[i][1],
+        perpX: r3(-dy),
+        perpY: r3(dx),
+        osm: `node/${py.id}`,
+      });
+    }
+
+    // Stazioni di valle (indice 0) e monte (ultimo indice) con riferimento OSM se presente
+    const mkStazione = (idx) => {
+      const g = geomOrd[idx];
+      const st = nodiStazioni.find((n) => distGeoM(n, g) < 18);
+      const [dx, dy] = tangente(idx);
+      return {
+        xTerra: puntiTerra[idx][0],
+        yTerra: puntiTerra[idx][1],
+        xCavo: punti[idx][0],
+        yCavo: punti[idx][1],
+        dx: r3(dx),
+        dy: r3(dy),
+        osm: st ? `node/${st.id}` : null,
+      };
+    };
+
     return {
       id: `osm-way-${l.id}`,
       osm: `way/${l.id}`,
@@ -148,6 +195,12 @@ export async function esportaLineeImpianti(root) {
       quotaMonteM: Math.round(qOrd[qOrd.length - 1]),
       altezzaCavoM: hCavo,
       punti,
+      puntiTerra,
+      piloni,
+      stazioni: {
+        valle: mkStazione(0),
+        monte: mkStazione(geomOrd.length - 1),
+      },
     };
   });
 
@@ -167,7 +220,10 @@ export async function esportaLineeImpianti(root) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
   const out = await esportaLineeImpianti(root);
+  let totPiloni = 0;
   for (const i of out.impianti) {
-    console.log(i.osm, i.aerialway, i.nomeOsm || "-", "->", i.sigla || "(nessuno)", i.nome || "", i.tipo, i.lunghezzaOsmM + " m", i.punti.length + " punti");
+    totPiloni += i.piloni.length;
+    console.log(i.osm, i.aerialway, i.nomeOsm || "-", "->", i.sigla || "(nessuno)", i.tipo, i.punti.length + " pts,", i.piloni.length + " piloni");
   }
+  console.log("Totale piloni reali esportati:", totPiloni);
 }

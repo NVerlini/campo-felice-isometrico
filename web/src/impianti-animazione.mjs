@@ -1,8 +1,12 @@
 /**
- * Animazione leggera degli impianti di risalita aperti sulla mappa isometrica.
- * Le linee sono in coordinate d'arte (artX/artY) e vengono disegnate con la stessa
- * trasformazione di tessere e pin: sx = (artX - cx) * s + w / 2.
- * Lo stato aperto/chiuso arriva solo dal bollettino live (/api/impianti).
+ * Rendering fotorealistico e animazione live degli impianti di risalita sulla mappa isometrica.
+ * - Piloni metallici 3D reali da OSM (fusto bicolore, traversa a T, rulliere e ombra a terra).
+ * - Doppia fune d'acciaio (ramo salita e discesa) con riflesso metallico e ombra proiettata sul terreno.
+ * - Stazioni di valle/monte discrete (tettoia grigio-acciaio/bianco stile Leitner/Doppelmayr).
+ * - Veicoli realistici in movimento SOLO sugli impianti aperti (aperto === true):
+ *   seggiole sospese con asta verticale, seduta/schienale e ombra a terra; piattelli skilift;
+ *   tappeti mobili con nastro in scorrimento.
+ * - Impianti chiusi: struttura e funi metalliche ferme, nessun veicolo in moto.
  *
  * Copyright (c) 2026 Nicola Verlini (MIT)
  */
@@ -16,11 +20,6 @@ export function normalizzaNomeImpianto(nome) {
     .replace(/[^a-z0-9]/g, "");
 }
 
-/**
- * Per ogni linea con sigla, stabilisce se l'impianto ufficiale corrispondente è aperto.
- * Abbinamento per sigla; se la sigla manca nel live, ripiego sul nome normalizzato + tipo.
- * Senza dato live affidabile (aperto booleano) l'impianto resta fermo.
- */
 export function statoApertura(linee, live) {
   const stato = new Map();
   const lista = live && Array.isArray(live.impianti) ? live.impianti : [];
@@ -64,13 +63,66 @@ export function puntoLungo(percorso, d) {
   return { x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, dx, dy };
 }
 
-const VELOCITA_ART_PX_S = { seggiovia: 4.0, skilift: 3.2, manovia: 2.4, tappeto: 1.4 };
-const PASSO_ART_PX = { seggiovia: 46, skilift: 30, manovia: 22, tappeto: 12 };
+/** Parametri dimensionali zoom-aware per il rendering realistico degli impianti (s = 2^(zoom - nativo)). */
+export function parametriRendering(s, tipo) {
+  const k = Math.max(0.18, s);
+  const ks = Math.sqrt(k);
+  const isSeggiovia = tipo === "seggiovia";
+  const isTappeto = tipo === "tappeto";
+  const semiScartamento = isSeggiovia
+    ? Math.max(1.3, Math.min(7.5, 2.7 * k))
+    : isTappeto
+      ? Math.max(1.2, Math.min(5.0, 2.0 * k))
+      : Math.max(0.9, Math.min(4.2, 1.5 * k));
+  const semiTraversa = semiScartamento * 1.22;
+  const spessoreFune = Math.max(0.65, Math.min(2.1, 0.95 * ks));
+  const spessorePilone = Math.max(1.1, Math.min(3.8, 1.75 * ks));
+  const dimVeicolo = isSeggiovia
+    ? Math.max(2.6, Math.min(9.5, 4.4 * Math.pow(k, 0.62)))
+    : Math.max(1.8, Math.min(5.5, 2.6 * Math.pow(k, 0.6)));
+  // Direzione ombra coerente con luce solare da WSW (spostata a destra e leggermente in basso)
+  const ombraFattoreX = 0.62;
+  const ombraFattoreY = 0.30;
+  return {
+    semiScartamento,
+    semiTraversa,
+    spessoreFune,
+    spessorePilone,
+    dimVeicolo,
+    ombraFattoreX,
+    ombraFattoreY,
+    mostraDettagliPiloni: k >= 0.32,
+    mostraStazioni: k >= 0.28,
+  };
+}
+
+const VELOCITA_ART_PX_S = { seggiovia: 3.8, skilift: 3.0, manovia: 2.2, tappeto: 1.5 };
+const PASSO_ART_PX = { seggiovia: 42, skilift: 28, manovia: 22, tappeto: 10 };
+
+// Tocco cromatico sobrio e realistico sugli schienali delle seggiole (stile Leitner / Doppelmayr di Campo Felice)
+const ACCENTO_SEGGIOLA = {
+  A: "#1b496e", // Brecciara: blu alpino
+  B: "#8a2c2f", // Monte Rotondo: bordeaux alpino
+  C: "#1e5178", // Campo Felice: blu alpino
+  D: "#24574a", // Cisterna: verde pino scuro
+  E: "#1b496e", // Nibbio
+  F: "#94352c", // Scuola: rosso sobrio
+  G: "#204b70", // Cerchiare
+  I: "#1b496e",
+  L: "#204b70",
+};
 
 export function creaAnimazioneImpianti({ canvas, mappaEl, linee, nativo }) {
   const ctx = canvas.getContext("2d");
-  const percorsi = linee.map((l) => ({ ...l, percorso: preparaPercorso(l.punti) }));
+  const percorsi = linee.map((l) => ({
+    ...l,
+    percorso: preparaPercorso(l.punti),
+    percorsoTerra: preparaPercorso(Array.isArray(l.puntiTerra) && l.puntiTerra.length === l.punti.length ? l.puntiTerra : l.punti),
+    piloni: Array.isArray(l.piloni) ? l.piloni : [],
+    stazioni: l.stazioni || null,
+  }));
   let apertura = new Map(linee.map((l) => [l.id, false]));
+  let mappaInnevata = mappaEl.dataset?.stagione === "neve";
   const motoRidotto = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
   let vista = { cx: 0, cy: 0, zoom: nativo };
   let raf = 0;
@@ -96,37 +148,246 @@ export function creaAnimazioneImpianti({ canvas, mappaEl, linee, nativo }) {
     return [(p[0] - vista.cx) * s + w / 2, (p[1] - vista.cy) * s + h / 2];
   }
 
-  function disegnaSeggiola(x, y, dx, dy, dim, innevata) {
-    // Seggiola stilizzata: piccolo rettangolo con schienale, orientato lungo il cavo.
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(Math.atan2(dy, dx));
-    ctx.fillStyle = innevata ? "#0f3d5e" : "#123a57";
-    ctx.strokeStyle = "rgba(255,255,255,0.95)";
-    ctx.lineWidth = Math.max(0.8, dim * 0.16);
-    const lw = dim * 1.25;
-    const lh = dim * 0.9;
+  function disegnaPolilineaOffset(pts, offsetPx, strokeStyle, lineWidth) {
+    if (pts.length < 2) return;
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(-lw / 2, -lh / 2, lw, lh, dim * 0.25);
-    else ctx.rect(-lw / 2, -lh / 2, lw, lh);
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[Math.max(0, i - 1)];
+      const b = pts[Math.min(pts.length - 1, i + 1)];
+      const dx = b[0] - a[0];
+      const dy = b[1] - a[1];
+      const len = Math.hypot(dx, dy) || 1;
+      const px = -dy / len;
+      const py = dx / len;
+      const x = pts[i][0] + px * offsetPx;
+      const y = pts[i][1] + py * offsetPx;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = strokeStyle;
+    ctx.lineWidth = lineWidth;
+    ctx.stroke();
+  }
+
+  function disegnaStazione(st, s, w, h, P, innevata, isSeggiovia, aperta) {
+    if (!st || !P.mostraStazioni) return;
+    const [gx, gy] = aSchermo([st.xTerra, st.yTerra], s, w, h);
+    const [cx, cy] = aSchermo([st.xCavo, st.yCavo], s, w, h);
+    if (cx < -60 || cx > w + 60 || cy < -60 || cy > h + 60) return;
+
+    const hPx = Math.max(2, gy - cy);
+    const len = Math.max(6, Math.min(20, (isSeggiovia ? 11.5 : 7.5) * Math.pow(Math.max(0.25, s), 0.65)));
+    const wid = Math.max(4, Math.min(13, (isSeggiovia ? 7.2 : 4.8) * Math.pow(Math.max(0.25, s), 0.65)));
+    const ang = Math.atan2(st.dy, st.dx);
+
+    // Ombra a terra della tettoia
+    ctx.save();
+    ctx.translate(gx + hPx * P.ombraFattoreX * 0.7, gy + hPx * P.ombraFattoreY * 0.7);
+    ctx.rotate(ang);
+    ctx.fillStyle = innevata ? "rgba(32, 54, 86, 0.24)" : "rgba(16, 22, 18, 0.26)";
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(-len * 0.52, -wid * 0.52, len * 1.04, wid * 1.04, 2);
+    else ctx.rect(-len * 0.52, -wid * 0.52, len * 1.04, wid * 1.04);
+    ctx.fill();
+    ctx.restore();
+
+    // Pilastro di sostegno stazione
+    ctx.beginPath();
+    ctx.moveTo(gx, gy);
+    ctx.lineTo(cx, cy + 1);
+    ctx.strokeStyle = "#4f5b69";
+    ctx.lineWidth = Math.max(1.5, P.spessorePilone * 1.35);
+    ctx.stroke();
+
+    // Tettoia tecnica (stile cabine grigio-chiaro / argento delle webcam di Campo Felice)
+    ctx.save();
+    ctx.translate(cx, cy - 1);
+    ctx.rotate(ang);
+    // Fianco inferiore in ombra (meccanica / puleggia)
+    ctx.fillStyle = "#3f4a57";
+    ctx.fillRect(-len * 0.46, -wid * 0.44 + 1.4, len * 0.92, wid * 0.88);
+    // Copertura superiore (innevata d'inverno o vetroresina grigio-argento d'estate)
+    ctx.fillStyle = innevata ? "#e6eef6" : "#cfd7df";
+    ctx.strokeStyle = aperta ? "#495664" : "#62707e";
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(-len / 2, -wid / 2, len, wid, Math.max(1.5, wid * 0.28));
+    else ctx.rect(-len / 2, -wid / 2, len, wid);
     ctx.fill();
     ctx.stroke();
+    // Riflesso superiore da WSW
+    ctx.fillStyle = innevata ? "rgba(255,255,255,0.75)" : "rgba(255,255,255,0.45)";
+    ctx.fillRect(-len * 0.38, -wid * 0.34, len * 0.76, Math.max(1, wid * 0.26));
     ctx.restore();
   }
 
-  function disegnaTraino(x, y, dim, tipo) {
+  function disegnaPilone(py, s, w, h, P, innevata, aperto) {
+    const [gx, gy] = aSchermo([py.xTerra, py.yTerra], s, w, h);
+    const [cx, cy] = aSchermo([py.xCavo, py.yCavo], s, w, h);
+    if (cx < -30 || cx > w + 30 || cy < -30 || cy > h + 30) return;
+
+    const hPx = Math.max(2, gy - cy);
+    const shX = gx + hPx * P.ombraFattoreX;
+    const shY = gy + hPx * P.ombraFattoreY;
+    const colOmbra = innevata ? "rgba(30, 52, 84, 0.30)" : "rgba(15, 22, 16, 0.30)";
+
+    // Ombra del fusto e della traversa sul terreno
     ctx.beginPath();
-    if (tipo === "tappeto") {
-      ctx.fillStyle = "#f59e0b";
-      ctx.arc(x, y, dim * 0.42, 0, Math.PI * 2);
-    } else {
-      ctx.fillStyle = "#ea580c";
-      ctx.arc(x, y, dim * 0.5, 0, Math.PI * 2);
+    ctx.moveTo(gx, gy);
+    ctx.lineTo(shX, shY);
+    if (P.mostraDettagliPiloni) {
+      const trSh = P.semiTraversa * 0.85;
+      ctx.moveTo(shX - py.perpX * trSh, shY - py.perpY * trSh);
+      ctx.lineTo(shX + py.perpX * trSh, shY + py.perpY * trSh);
     }
-    ctx.fill();
-    ctx.lineWidth = Math.max(0.7, dim * 0.14);
-    ctx.strokeStyle = "rgba(255,255,255,0.95)";
+    ctx.strokeStyle = colOmbra;
+    ctx.lineWidth = Math.max(0.9, P.spessorePilone * 0.85);
+    ctx.lineCap = "round";
     ctx.stroke();
+
+    // Basamento in calcestruzzo
+    if (P.mostraDettagliPiloni) {
+      ctx.fillStyle = innevata ? "rgba(142, 154, 168, 0.85)" : "rgba(156, 154, 146, 0.85)";
+      ctx.beginPath();
+      ctx.arc(gx, gy, Math.max(1.0, P.spessorePilone * 0.62), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Fusto metallico tubolare (lato in ombra + riflesso solare WSW a sinistra)
+    ctx.beginPath();
+    ctx.moveTo(gx, gy);
+    ctx.lineTo(cx, cy);
+    ctx.strokeStyle = aperto ? "#4d5966" : "rgba(77, 89, 102, 0.68)";
+    ctx.lineWidth = P.spessorePilone;
+    ctx.lineCap = "butt";
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(gx - 0.4, gy);
+    ctx.lineTo(cx - 0.4, cy);
+    ctx.strokeStyle = aperto ? "rgba(210, 220, 230, 0.72)" : "rgba(200, 210, 220, 0.42)";
+    ctx.lineWidth = Math.max(0.5, P.spessorePilone * 0.36);
+    ctx.stroke();
+
+    // Traversa a T superiore + rulliere scure ai due lati del cavo
+    if (P.mostraDettagliPiloni) {
+      const tx1 = cx - py.perpX * P.semiTraversa;
+      const ty1 = cy - py.perpY * P.semiTraversa;
+      const tx2 = cx + py.perpX * P.semiTraversa;
+      const ty2 = cy + py.perpY * P.semiTraversa;
+
+      ctx.beginPath();
+      ctx.moveTo(tx1, ty1);
+      ctx.lineTo(tx2, ty2);
+      ctx.strokeStyle = aperto ? "#5c6978" : "rgba(92, 105, 120, 0.62)";
+      ctx.lineWidth = Math.max(1.0, P.spessorePilone * 0.85);
+      ctx.lineCap = "round";
+      ctx.stroke();
+
+      // Rulliere (blocchi scuri d'acciaio all'incrocio coi 2 cavi)
+      const rx1 = cx - py.perpX * P.semiScartamento;
+      const ry1 = cy - py.perpY * P.semiScartamento;
+      const rx2 = cx + py.perpX * P.semiScartamento;
+      const ry2 = cy + py.perpY * P.semiScartamento;
+      const rRull = Math.max(0.85, P.spessorePilone * 0.48);
+      ctx.fillStyle = aperto ? "#262f3a" : "rgba(38, 47, 58, 0.55)";
+      ctx.beginPath();
+      ctx.arc(rx1, ry1, rRull, 0, Math.PI * 2);
+      ctx.arc(rx2, ry2, rRull, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function disegnaSeggiolaRealistica(cx, cy, gx, gy, dx, dy, dim, accento, innevata, P) {
+    // 1. Piccola ombra morbida proiettata sul terreno sottostante
+    const hPx = Math.max(2, gy - cy);
+    const sx = gx + hPx * P.ombraFattoreX;
+    const sy = gy + hPx * P.ombraFattoreY;
+    ctx.fillStyle = innevata ? "rgba(28, 50, 84, 0.30)" : "rgba(12, 18, 14, 0.32)";
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, dim * 0.58, dim * 0.34, Math.atan2(dy, dx), 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2. Morsa sul cavo + asta verticale di sospensione verso il basso
+    const astaLen = Math.max(2.0, dim * 0.72);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx, cy + astaLen);
+    ctx.strokeStyle = "#36404c";
+    ctx.lineWidth = Math.max(0.75, dim * 0.17);
+    ctx.stroke();
+
+    // 3. Panchina / seggiolino 4 posti orientato trasversalmente al cavo
+    const benchW = dim * 1.15;
+    const benchH = dim * 0.58;
+    const bx = cx;
+    const by = cy + astaLen + benchH * 0.35;
+
+    ctx.save();
+    ctx.translate(bx, by);
+    // Leggera inclinazione isometrica coerente col cavo
+    ctx.rotate(Math.atan2(dy, dx) * 0.18);
+    // Corpo seduta scura
+    ctx.fillStyle = "#1d242d";
+    ctx.fillRect(-benchW / 2, -benchH * 0.15, benchW, benchH * 0.65);
+    // Schienale con accento colore reale della seggiovia
+    ctx.fillStyle = accento;
+    ctx.fillRect(-benchW / 2, -benchH * 0.58, benchW, benchH * 0.52);
+    // Riflesso metallico barra di sicurezza / bordo superiore
+    ctx.fillStyle = "rgba(226, 236, 246, 0.85)";
+    ctx.fillRect(-benchW * 0.46, -benchH * 0.58, benchW * 0.92, Math.max(0.6, dim * 0.11));
+    ctx.restore();
+  }
+
+  function disegnaPiattelloSkilift(cx, cy, gx, gy, dim, innevata, P) {
+    const hPx = Math.max(1.5, gy - cy);
+    ctx.fillStyle = innevata ? "rgba(28, 50, 84, 0.25)" : "rgba(12, 18, 14, 0.25)";
+    ctx.beginPath();
+    ctx.arc(gx + hPx * P.ombraFattoreX, gy + hPx * P.ombraFattoreY, dim * 0.38, 0, Math.PI * 2);
+    ctx.fill();
+
+    const asta = Math.max(1.6, dim * 0.72);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx, cy + asta);
+    ctx.strokeStyle = "#485462";
+    ctx.lineWidth = Math.max(0.65, dim * 0.16);
+    ctx.stroke();
+
+    ctx.fillStyle = "#b84323";
+    ctx.strokeStyle = "#262f38";
+    ctx.lineWidth = 0.6;
+    ctx.beginPath();
+    ctx.arc(cx, cy + asta + dim * 0.22, Math.max(1.1, dim * 0.36), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  function disegnaTappeto(l, ptsTerra, s, w, h, P, aperto) {
+    // Nastro gommato scuro con bordi metallici
+    const larg = Math.max(2.4, P.semiScartamento * 2.1);
+    disegnaPolilineaOffset(ptsTerra, 0, "#94a0ad", larg + 1.4);
+    disegnaPolilineaOffset(ptsTerra, 0, aperto ? "#2a3038" : "rgba(52, 60, 68, 0.65)", larg);
+
+    if (!aperto) return;
+    // Doghe trasversali in scorrimento fluido verso monte
+    const L = l.percorsoTerra.lunghezza;
+    if (!(L > 0)) return;
+    const passo = PASSO_ART_PX.tappeto;
+    const spost = ((tempoAnimMs / 1000) * VELOCITA_ART_PX_S.tappeto) % passo;
+    ctx.strokeStyle = "rgba(210, 218, 226, 0.68)";
+    ctx.lineWidth = Math.max(0.7, Math.min(1.5, 0.8 * Math.sqrt(s)));
+    for (let d0 = spost; d0 < L; d0 += passo) {
+      const p = puntoLungo(l.percorsoTerra, d0);
+      const [sx, sy] = aSchermo([p.x, p.y], s, w, h);
+      const half = larg * 0.42;
+      ctx.beginPath();
+      ctx.moveTo(sx - p.dy * half, sy + p.dx * half);
+      ctx.lineTo(sx + p.dy * half, sy - p.dx * half);
+      ctx.stroke();
+    }
   }
 
   function disegna() {
@@ -134,51 +395,110 @@ export function creaAnimazioneImpianti({ canvas, mappaEl, linee, nativo }) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     const s = 2 ** (vista.zoom - nativo);
-    const innevata = mappaEl.parentElement?.dataset?.luce === "notte";
+    const innevata = mappaInnevata || mappaEl.dataset?.stagione === "neve";
     const apertiOra = [];
 
     for (const l of percorsi) {
-      if (!apertura.get(l.id)) continue;
-      apertiOra.push(l.sigla);
-      const pts = l.percorso.punti.map((p) => aSchermo(p, s, w, h));
-      // Evidenziazione tenue del cavo attivo
-      ctx.beginPath();
-      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      ctx.strokeStyle = "rgba(34, 197, 94, 0.55)";
-      ctx.lineWidth = Math.max(2, Math.min(5, 2.2 * Math.sqrt(s)));
-      ctx.stroke();
+      const aperto = Boolean(apertura.get(l.id));
+      if (aperto && l.sigla) apertiOra.push(l.sigla);
 
+      const P = parametriRendering(s, l.tipo);
+      const ptsCavo = l.percorso.punti.map((p) => aSchermo(p, s, w, h));
+      const ptsTerra = l.percorsoTerra.punti.map((p) => aSchermo(p, s, w, h));
+
+      // Tappeti mobili: rendering dedicato a terra
+      if (l.tipo === "tappeto") {
+        disegnaTappeto(l, ptsTerra, s, w, h, P, aperto);
+        continue;
+      }
+
+      // 1. Ombra morbida della fune proiettata sul terreno (luce da WSW)
+      const hMedia = ptsTerra.length && ptsCavo.length ? Math.max(2, ptsTerra[0][1] - ptsCavo[0][1]) : 4 * s;
+      const ptsOmbra = ptsTerra.map(([x, y]) => [x + hMedia * P.ombraFattoreX, y + hMedia * P.ombraFattoreY]);
+      const colOmbraFune = innevata
+        ? (aperto ? "rgba(30, 54, 88, 0.24)" : "rgba(30, 54, 88, 0.14)")
+        : (aperto ? "rgba(12, 18, 14, 0.26)" : "rgba(12, 18, 14, 0.14)");
+      disegnaPolilineaOffset(ptsOmbra, P.semiScartamento * 0.6, colOmbraFune, Math.max(0.7, P.spessoreFune * 0.9));
+      disegnaPolilineaOffset(ptsOmbra, -P.semiScartamento * 0.6, colOmbraFune, Math.max(0.7, P.spessoreFune * 0.9));
+
+      // 2. Piloni metallici 3D reali OSM
+      for (const py of l.piloni) {
+        disegnaPilone(py, s, w, h, P, innevata, aperto);
+      }
+
+      // 3. Stazioni di valle e monte
+      if (l.stazioni) {
+        disegnaStazione(l.stazioni.valle, s, w, h, P, innevata, l.tipo === "seggiovia", aperto);
+        disegnaStazione(l.stazioni.monte, s, w, h, P, innevata, l.tipo === "seggiovia", aperto);
+      }
+
+      // 4. Doppia fune d'acciaio (ramo di salita + ramo di discesa)
+      const colFune = aperto
+        ? (innevata ? "rgba(34, 44, 56, 0.88)" : "rgba(38, 46, 54, 0.84)")
+        : (innevata ? "rgba(62, 74, 88, 0.44)" : "rgba(56, 64, 72, 0.40)");
+      const colRiflesso = aperto ? "rgba(220, 232, 244, 0.40)" : "rgba(210, 222, 234, 0.18)";
+      disegnaPolilineaOffset(ptsCavo, P.semiScartamento, colFune, P.spessoreFune);
+      disegnaPolilineaOffset(ptsCavo, -P.semiScartamento, colFune, P.spessoreFune);
+      if (s >= 0.45) {
+        disegnaPolilineaOffset(ptsCavo, P.semiScartamento - 0.35, colRiflesso, Math.max(0.35, P.spessoreFune * 0.35));
+        disegnaPolilineaOffset(ptsCavo, -P.semiScartamento - 0.35, colRiflesso, Math.max(0.35, P.spessoreFune * 0.35));
+      }
+
+      // 5. Veicoli in movimento SOLO sugli impianti aperti
+      if (!aperto) continue;
       const L = l.percorso.lunghezza;
+      const LT = l.percorsoTerra.lunghezza;
       if (!(L > 0)) continue;
       const passo = PASSO_ART_PX[l.tipo] || 40;
       const v = VELOCITA_ART_PX_S[l.tipo] || 3;
       const spost = ((tempoAnimMs / 1000) * v) % passo;
-      const dim = Math.max(3.2, Math.min(9, 4.2 * Math.sqrt(s)));
-      const bidirezionale = l.tipo === "seggiovia" || l.tipo === "skilift" || l.tipo === "manovia";
-      const sep = Math.max(1.6, Math.min(5, 2.2 * Math.sqrt(s)));
+      const accento = ACCENTO_SEGGIOLA[l.sigla] || "#1b496e";
 
       for (let d0 = spost; d0 < L; d0 += passo) {
-        // Lato salita (valle -> monte)
+        const f = d0 / L;
+        // Ramo salita (valle -> monte)
         const p = puntoLungo(l.percorso, d0);
+        const pT = puntoLungo(l.percorsoTerra, f * LT);
         const [sx, sy] = aSchermo([p.x, p.y], s, w, h);
-        const tdx = p.dx;
-        const tdy = p.dy;
+        const [gx, gy] = aSchermo([pT.x, pT.y], s, w, h);
+        const px = -p.dy, py = p.dx;
         if (l.tipo === "seggiovia") {
-          disegnaSeggiola(sx - tdy * sep, sy + tdx * sep, tdx, tdy, dim, innevata);
+          disegnaSeggiolaRealistica(
+            sx + px * P.semiScartamento, sy + py * P.semiScartamento,
+            gx + px * P.semiScartamento, gy + py * P.semiScartamento,
+            p.dx, p.dy, P.dimVeicolo, accento, innevata, P
+          );
         } else {
-          disegnaTraino(sx - tdy * sep * 0.6, sy + tdx * sep * 0.6, dim, l.tipo);
+          disegnaPiattelloSkilift(
+            sx + px * P.semiScartamento, sy + py * P.semiScartamento,
+            gx + px * P.semiScartamento, gy + py * P.semiScartamento,
+            P.dimVeicolo, innevata, P
+          );
         }
-        if (bidirezionale) {
-          // Lato discesa (monte -> valle), sul lato opposto del cavo
-          const q = puntoLungo(l.percorso, L - d0);
-          const [qx, qy] = aSchermo([q.x, q.y], s, w, h);
-          if (l.tipo === "seggiovia") disegnaSeggiola(qx + q.dy * sep, qy - q.dx * sep, -q.dx, -q.dy, dim, innevata);
-          else disegnaTraino(qx + q.dy * sep * 0.6, qy - q.dx * sep * 0.6, dim * 0.8, l.tipo);
+
+        // Ramo discesa (monte -> valle) sul cavo opposto
+        const d1 = L - d0;
+        const q = puntoLungo(l.percorso, d1);
+        const qT = puntoLungo(l.percorsoTerra, (1 - f) * LT);
+        const [qx, qy] = aSchermo([q.x, q.y], s, w, h);
+        const [qgx, qgy] = aSchermo([qT.x, qT.y], s, w, h);
+        const qpx = -q.dy, qpy = q.dx;
+        if (l.tipo === "seggiovia") {
+          disegnaSeggiolaRealistica(
+            qx - qpx * P.semiScartamento, qy - qpy * P.semiScartamento,
+            qgx - qpx * P.semiScartamento, qgy - qpy * P.semiScartamento,
+            -q.dx, -q.dy, P.dimVeicolo, accento, innevata, P
+          );
+        } else {
+          disegnaPiattelloSkilift(
+            qx - qpx * P.semiScartamento, qy - qpy * P.semiScartamento,
+            qgx - qpx * P.semiScartamento, qgy - qpy * P.semiScartamento,
+            P.dimVeicolo * 0.9, innevata, P
+          );
         }
       }
     }
+
     canvas.dataset.aperti = apertiOra.sort().join(",");
     canvas.dataset.fotogrammi = String(fotogrammi);
     canvas.dataset.tempoMs = String(Math.round(tempoAnimMs));
@@ -231,6 +551,10 @@ export function creaAnimazioneImpianti({ canvas, mappaEl, linee, nativo }) {
     impostaLive(live) {
       apertura = statoApertura(linee, live);
       aggiorna();
+    },
+    impostaNeve(innevata) {
+      mappaInnevata = Boolean(innevata);
+      if (!raf) disegna();
     },
     stato() {
       return {

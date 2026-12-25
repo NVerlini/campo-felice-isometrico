@@ -233,6 +233,8 @@ async function avvia() {
 
   const tileCache = new Map();
   let tileBaseAttiva = mappaInnevata ? "tiles-neve/" : "tiles/";
+  mappaEl.dataset.stagione = mappaInnevata ? "neve" : "estate";
+  animazioneImpianti?.impostaNeve?.(mappaInnevata);
 
   function applicaStatoNeveMappa(innevata) {
     if (!haNeve) return;
@@ -240,6 +242,8 @@ async function avvia() {
     else if (overrideStagione === "estate") innevata = false;
     if (mappaInnevata === innevata) return;
     mappaInnevata = innevata;
+    mappaEl.dataset.stagione = mappaInnevata ? "neve" : "estate";
+    animazioneImpianti?.impostaNeve?.(mappaInnevata);
     tileBaseAttiva = mappaInnevata ? "tiles-neve/" : "tiles/";
     mappaEl.style.background = mappaInnevata ? (area.tile.sfondoNeve || "#d8e4ef") : (area.tile.sfondo || "#d4dfe6");
     for (const [key, img] of tileCache.entries()) {

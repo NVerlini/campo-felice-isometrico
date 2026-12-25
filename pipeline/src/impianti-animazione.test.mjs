@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { abbinaImpianto, abbinaTutti, normalizzaNomeImpianto } from "./impianti-linee.mjs";
-import { statoApertura, preparaPercorso, puntoLungo } from "../../web/src/impianti-animazione.mjs";
+import { statoApertura, preparaPercorso, puntoLungo, parametriRendering } from "../../web/src/impianti-animazione.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const leggi = (p) => JSON.parse(readFileSync(path.join(ROOT, p), "utf8"));
@@ -145,4 +145,33 @@ test("overlay impianti: canvas senza pointer-events e sotto i pin", () => {
   const js = readFileSync(path.join(ROOT, "web/src/impianti-animazione.mjs"), "utf8");
   assert.match(js, /prefers-reduced-motion/);
   assert.match(js, /document\.hidden/);
+});
+
+test("impianti-linee.json: piloni reali OSM, puntiTerra e stazioni valle/monte presenti e coerenti", () => {
+  let totPiloni = 0;
+  for (const l of linee) {
+    assert.equal(l.puntiTerra.length, l.punti.length, `puntiTerra deve combaciare con punti: ${l.id}`);
+    assert.ok(Array.isArray(l.piloni), `piloni array mancante: ${l.id}`);
+    assert.ok(l.stazioni?.valle && l.stazioni?.monte, `stazioni valle/monte mancanti: ${l.id}`);
+    totPiloni += l.piloni.length;
+    for (const py of l.piloni) {
+      assert.ok(Number.isFinite(py.xTerra) && Number.isFinite(py.yTerra));
+      assert.ok(Number.isFinite(py.xCavo) && Number.isFinite(py.yCavo));
+      assert.ok(py.yCavo < py.yTerra, `pilone deve salire sopra il terreno: ${l.id}`);
+      const norm = Math.hypot(py.perpX, py.perpY);
+      assert.ok(Math.abs(norm - 1) < 0.01, `perp unitario non valido: ${norm}`);
+    }
+  }
+  assert.ok(totPiloni >= 80, `Attesi >= 80 piloni reali OSM, trovati ${totPiloni}`);
+});
+
+test("parametriRendering: dimensioni zoom-aware positive e crescenti con lo zoom", () => {
+  const pLow = parametriRendering(0.35, "seggiovia");
+  const pHigh = parametriRendering(1.6, "seggiovia");
+  assert.ok(pLow.semiScartamento > 0 && pHigh.semiScartamento > pLow.semiScartamento);
+  assert.ok(pLow.dimVeicolo > 0 && pHigh.dimVeicolo > pLow.dimVeicolo);
+  assert.ok(pHigh.semiTraversa > pHigh.semiScartamento);
+  assert.ok(pHigh.mostraDettagliPiloni && pHigh.mostraStazioni);
+  const pTap = parametriRendering(1.0, "tappeto");
+  assert.ok(pTap.semiScartamento > 0 && pTap.spessoreFune > 0);
 });
