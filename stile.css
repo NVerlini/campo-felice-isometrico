@@ -973,3 +973,17 @@ button {
     grid-template-columns: 1fr;
   }
 }
+
+/* Impianti aperti animati: livello decorativo sopra le tessere e sotto i pin, mai intercetta tocchi */
+#impianti-anim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+#pins {
+  z-index: 2;
+}
