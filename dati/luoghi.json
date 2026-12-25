@@ -329,6 +329,33 @@
       "quotaM": 1935,
       "artX": 2384,
       "artY": -1765.8
+    },
+    {
+      "id": "sci-club-lupo",
+      "nome": "Sci Club Lupo",
+      "nomeEn": "Sci Club Lupo",
+      "categoria": "Sci club · Campo Felice (AQ)",
+      "categoriaEn": "Ski club · Campo Felice (AQ)",
+      "gruppo": "stazione",
+      "lat": 42.2125,
+      "lon": 13.4585,
+      "descrizione": "Sci club di Campo Felice (AQ). «Scia con noi»: lo Sci Club Lupo porta avanti un percorso agonistico negli sport invernali che unisce divertimento, integrazione sociale, senso di appartenenza e amore per la natura, la montagna e lo sport.",
+      "descrizioneEn": "Ski club in Campo Felice (AQ). \"Ski with us\": Sci Club Lupo follows a competitive winter-sports path that brings together fun, social inclusion, a sense of belonging and love for nature, mountains and sport.",
+      "logo": "immagini/sci-club-lupo.png",
+      "logoAlt": "Logo ufficiale Sci Club Lupo Campo Felice",
+      "logoAltEn": "Official logo of Sci Club Lupo Campo Felice",
+      "link": [
+        {
+          "etichetta": "Instagram",
+          "etichettaEn": "Instagram",
+          "url": "https://www.instagram.com/sciclublupocampofelice/"
+        }
+      ],
+      "alias": "sci club lupo campo felice sci club il lupo lupo sciclublupocampofelice",
+      "quotaDemM": 1537,
+      "quotaM": 1537,
+      "artX": -11.7,
+      "artY": -869.1
     }
   ]
 }
