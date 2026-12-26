@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://nverlini.github.io/campo-felice-isometrico/sitemap.xml

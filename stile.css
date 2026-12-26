@@ -81,7 +81,6 @@ html, body {
   transform-origin: 0 0;
   pointer-events: none;
   image-rendering: auto;
-  will-change: transform;
 }
 
 #pins {
@@ -1129,6 +1128,113 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .pin,
   .pin.visibile {
+    transition: none;
+  }
+}
+
+/* === Linguette Guida sempre leggibili, ricerca mobile libera dal meteo, sfondo sincronizzato con la luce === */
+:root {
+  --testo: #1b2a36;
+  --testo-m: #526575;
+}
+
+/* Il contenitore delle linguette non deve restringersi quando il contenuto della scheda è alto */
+.guida-testa,
+.guida-tabs {
+  flex: 0 0 auto;
+}
+.guida-corpo {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.guida-tab {
+  flex: 0 0 auto;
+  color: var(--ink);
+  -webkit-text-fill-color: currentColor;
+  opacity: 1;
+}
+.guida-tab.attiva {
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+}
+
+/* Sfondo pagina e mappa seguono la fase di luce automatica (giorno, alba, tramonto, notte) */
+html[data-luce="alba"] {
+  --bg: #b9a9a6;
+}
+html[data-luce="tramonto"] {
+  --bg: #a8908f;
+}
+html[data-luce="notte"] {
+  --bg: #0f1a26;
+}
+html, body {
+  transition: background-color 0.8s ease;
+}
+
+/* Campi di testo almeno 16 px: evita lo zoom automatico di Safari iOS */
+input,
+select,
+textarea,
+#input-cerca {
+  font-size: 16px;
+}
+
+.wc-aggiornamento {
+  margin: 6px 0 8px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+/* Aree tocco comode (almeno 44 px) senza cambiare l'aspetto compatto dei pulsanti */
+.btn-icona,
+.btn-pill,
+.btn-mappa,
+.chip,
+.guida-tab,
+.btn-azione {
+  position: relative;
+}
+.btn-icona::after,
+.btn-pill::after,
+.chip::after,
+.guida-tab::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+.btn-mappa {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+@media (max-width: 680px) {
+  /* Con la ricerca aperta il riquadro meteo si nasconde: non copre mai il campo né il testo digitato */
+  #app.cerca-aperta #meteo {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+/* Touch/iOS: niente sfocature di sfondo sui pannelli, per alleggerire la GPU di WebKit */
+@media (pointer: coarse) {
+  .pannello,
+  .btn-mappa {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .pannello {
+    background: rgba(248, 250, 252, 0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html, body {
     transition: none;
   }
 }
