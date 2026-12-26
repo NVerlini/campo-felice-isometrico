@@ -1,0 +1,17 @@
+{
+  "name": "Campo Felice Isometrico",
+  "short_name": "Campo Felice",
+  "description": "Mappa isometrica interattiva di Campo Felice (Rocca di Cambio, AQ, Abruzzo) nel Parco Naturale Regionale Sirente-Velino.",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#d4dfe6",
+  "theme_color": "#d4dfe6",
+  "icons": [
+    { "src": "icona.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "immagini/icona-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "immagini/icona-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "immagini/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

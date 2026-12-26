@@ -548,6 +548,11 @@ export function creaAnimazioneImpianti({ canvas, mappaEl, linee, nativo }) {
       vista = v;
       if (!raf) disegna();
     },
+    // Ridisegno immediato (anche se il canvas ha perso il contenuto dopo un cambio di visibilità)
+    ridisegna() {
+      ridimensiona();
+      disegna();
+    },
     impostaLive(live) {
       apertura = statoApertura(linee, live);
       aggiorna();

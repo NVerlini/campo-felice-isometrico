@@ -70,6 +70,7 @@ const TESTI = {
     wcAggiorna: "Aggiorna",
     wcApriLive: "Apri diretta / HD ↗",
     wcFallback: "Anteprima temporaneamente non disponibile.",
+    wcAggiornamento: "Immagine più recente pubblicata dalla webcam ufficiale. Quando è presente, la data e l'ora del fotogramma sono indicate nell'immagine.",
     quotaSlm: "m s.l.m.",
     fasi: { giorno: "Giorno", alba: "Alba", tramonto: "Tramonto", notte: "Notte" },
     aqi: ["Buona", "Discreta", "Moderata", "Scarsa", "Molto scarsa"],
@@ -126,6 +127,7 @@ const TESTI = {
     wcAggiorna: "Refresh",
     wcApriLive: "Open live / HD ↗",
     wcFallback: "Live preview temporarily unavailable.",
+    wcAggiornamento: "Latest image published by the official webcam. When available, the date and time of the frame are shown in the image.",
     quotaSlm: "m a.s.l.",
     fasi: { giorno: "Daylight", alba: "Dawn", tramonto: "Dusk", notte: "Night" },
     aqi: ["Good", "Fair", "Moderate", "Poor", "Very poor"],
@@ -231,6 +233,15 @@ async function avvia() {
     aggiornaVista();
   }
 
+  // Sfondo della mappa: di giorno segue la stagione (estate / neve), ad alba, tramonto e notte segue la luce automatica
+  const SFONDO_LUCE = { alba: "#b9a9a6", tramonto: "#a8908f", notte: "#0f1a26" };
+  const COLORE_TEMA = { giorno: "#d4dfe6", alba: "#b9a9a6", tramonto: "#a8908f", notte: "#0f1a26" };
+  function applicaSfondoMappa() {
+    const fase = document.documentElement.dataset.luce || "giorno";
+    if (SFONDO_LUCE[fase]) mappaEl.style.background = SFONDO_LUCE[fase];
+    else mappaEl.style.background = mappaInnevata ? (area.tile.sfondoNeve || "#d8e4ef") : (area.tile.sfondo || "#d4dfe6");
+  }
+
   const tileCache = new Map();
   let tileBaseAttiva = mappaInnevata ? "tiles-neve/" : "tiles/";
   mappaEl.dataset.stagione = mappaInnevata ? "neve" : "estate";
@@ -245,7 +256,7 @@ async function avvia() {
     mappaEl.dataset.stagione = mappaInnevata ? "neve" : "estate";
     animazioneImpianti?.impostaNeve?.(mappaInnevata);
     tileBaseAttiva = mappaInnevata ? "tiles-neve/" : "tiles/";
-    mappaEl.style.background = mappaInnevata ? (area.tile.sfondoNeve || "#d8e4ef") : (area.tile.sfondo || "#d4dfe6");
+    applicaSfondoMappa();
     for (const [key, img] of tileCache.entries()) {
       img.style.display = "";
       img.src = tileBaseAttiva + key + "." + area.tile.formato;
@@ -304,6 +315,21 @@ async function avvia() {
       if (!visibili.has(key)) img.style.display = "none";
     }
   }
+
+  // Ridisegno sicuro dopo la chiusura di pannelli o il ritorno alla pagina (Safari/iOS può scartare i livelli grafici)
+  let ridisegnoProgrammato = 0;
+  function ridisegnaMappa() {
+    if (ridisegnoProgrammato) return;
+    ridisegnoProgrammato = requestAnimationFrame(() => {
+      ridisegnoProgrammato = 0;
+      aggiornaVista();
+      animazioneImpianti?.ridisegna?.();
+    });
+  }
+  window.addEventListener("pageshow", ridisegnaMappa);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) ridisegnaMappa();
+  });
 
   function nascondiPin(btn) {
     btn.classList.remove("visibile");
@@ -528,6 +554,7 @@ async function avvia() {
     selezionato = null;
     schedaEl.hidden = true;
     renderPins();
+    ridisegnaMappa();
   }
 
   function urlImmagineWebcam(wc, cacheBust = false) {
@@ -576,6 +603,7 @@ async function avvia() {
     webcamAttiva = null;
     schedaWcEl.hidden = true;
     renderPins();
+    ridisegnaMappa();
   }
 
   document.getElementById("scheda-chiudi").addEventListener("click", chiudiScheda);
@@ -620,6 +648,7 @@ async function avvia() {
     guidaEl.hidden = true;
     document.getElementById("btn-guida").setAttribute("aria-expanded", "false");
     document.getElementById("btn-webcam").setAttribute("aria-expanded", "false");
+    ridisegnaMappa();
   }
 
   document.getElementById("btn-guida").addEventListener("click", () => apriGuida("piste"));
@@ -765,8 +794,7 @@ async function avvia() {
         if (v.tipo === "webcam") apriWebcam(v.item, true);
         else apriScheda(v.item, true);
         if (window.innerWidth <= 680) {
-          cercaPanel.hidden = true;
-          document.getElementById("btn-cerca").setAttribute("aria-expanded", "false");
+          impostaRicercaAperta(false);
         }
       });
       li.appendChild(b);
@@ -774,14 +802,21 @@ async function avvia() {
     }
   }
 
-  document.getElementById("btn-cerca").addEventListener("click", (ev) => {
-    const btn = ev.currentTarget;
-    const aperto = !cercaPanel.hidden;
-    cercaPanel.hidden = aperto;
-    btn.setAttribute("aria-expanded", String(!aperto));
-    if (!aperto) {
+  // Su schermi stretti il riquadro meteo viene nascosto mentre la ricerca è aperta, così non copre il campo di testo
+  function impostaRicercaAperta(aperta) {
+    cercaPanel.hidden = !aperta;
+    document.getElementById("btn-cerca").setAttribute("aria-expanded", String(aperta));
+    appEl.classList.toggle("cerca-aperta", aperta);
+  }
+
+  document.getElementById("btn-cerca").addEventListener("click", () => {
+    const aperta = cercaPanel.hidden;
+    impostaRicercaAperta(aperta);
+    if (aperta) {
       aggiornaListaRicerca();
-      inputCerca.focus();
+      inputCerca.focus({ preventScroll: true });
+    } else {
+      ridisegnaMappa();
     }
   });
   inputCerca.addEventListener("input", aggiornaListaRicerca);
@@ -922,6 +957,7 @@ async function avvia() {
     }
     meteoDettagli.hidden = aperto;
     meteoToggle.setAttribute("aria-expanded", String(!aperto));
+    if (aperto) ridisegnaMappa();
   });
 
   // Luce giorno/alba/tramonto/notte e orologio Europe/Rome
@@ -930,7 +966,14 @@ async function avvia() {
     const t = TESTI[lingua];
     document.getElementById("orologio-roma").textContent = oraEsattaRoma(ms);
     const info = faseLuce(ms, null);
-    appEl.dataset.luce = info.fase;
+    if (appEl.dataset.luce !== info.fase) appEl.dataset.luce = info.fase;
+    if (document.documentElement.dataset.luce !== info.fase) {
+      document.documentElement.dataset.luce = info.fase;
+      applicaSfondoMappa();
+    }
+    const temaEl = document.querySelector('meta[name="theme-color"]');
+    const coloreTema = COLORE_TEMA[info.fase] || COLORE_TEMA.giorno;
+    if (temaEl && temaEl.getAttribute("content") !== coloreTema) temaEl.setAttribute("content", coloreTema);
     document.getElementById("meteo-fase").textContent = t.fasi[info.fase] || info.fase;
     document.getElementById("meteo-sole-breve").textContent = `☀ ${info.alba || "--:--"} · ☾ ${info.tramonto || "--:--"}`;
   }
@@ -1082,7 +1125,7 @@ async function avvia() {
   window.addEventListener("resize", aggiornaVista);
 
   // Avvio iniziale
-  if (mappaInnevata) mappaEl.style.background = area.tile.sfondoNeve || "#d8e4ef";
+  applicaSfondoMappa();
   popolaGuidaWebcam();
   popolaGuidaSentieri();
   aggiornaBoxImpianti();
