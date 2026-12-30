@@ -11,6 +11,7 @@
 import { creaGestorePuntatori, zoomAdatto, limitaCentro, daAt, livelloPin, luogoPrincipale } from "./contenuti.mjs";
 import { faseLuce, orariSole, oraEsattaRoma, CENTRO_CAMPO_FELICE } from "./sole.mjs";
 import { creaAnimazioneImpianti } from "./impianti-animazione.mjs";
+import { baseTilePerStagione, scegliStagioneMappa, testoFonteSentinel2 } from "./neve.mjs";
 
 const MONTE_ROTONDO = { lat: 42.1983263, lon: 13.482705, quotaM: 2060 };
 const DEFAULT_WORKER_API = "https://campo-felice-isometrico-mcp.nicolaverlini.workers.dev";
@@ -200,11 +201,10 @@ async function avvia() {
   let neveSatLive = null;
   let climaCaricato = false;
 
-  // Stato manto nevoso della mappa (automatico da satellite / Open-Meteo; param URL solo per test/preview)
+  // Stato manto nevoso della mappa (automatico da satellite / piste / Open-Meteo; param URL solo per test/preview)
   const params = new URLSearchParams(window.location.search);
   const overrideStagione = params.get("stagione");
-  let mappaInnevata = Boolean(area.tile.urlNeve && overrideStagione === "neve");
-  const haNeve = Boolean(area.tile.urlNeve);
+  let stagioneAttiva = scegliStagioneMappa({ tile: area.tile, overrideStagione });
 
   const NATIVO = area.tile.nativo;
   const TS = area.tile.dimensione;
@@ -239,27 +239,45 @@ async function avvia() {
   function applicaSfondoMappa() {
     const fase = document.documentElement.dataset.luce || "giorno";
     if (SFONDO_LUCE[fase]) mappaEl.style.background = SFONDO_LUCE[fase];
-    else mappaEl.style.background = mappaInnevata ? (area.tile.sfondoNeve || "#d8e4ef") : (area.tile.sfondo || "#d4dfe6");
+    else mappaEl.style.background = stagioneAttiva === "neve" ? (area.tile.sfondoNeve || "#d8e4ef") : (area.tile.sfondo || "#d4dfe6");
   }
 
   const tileCache = new Map();
-  let tileBaseAttiva = mappaInnevata ? "tiles-neve/" : "tiles/";
-  mappaEl.dataset.stagione = mappaInnevata ? "neve" : "estate";
-  animazioneImpianti?.impostaNeve?.(mappaInnevata);
+  let tileBaseAttiva = baseTilePerStagione(stagioneAttiva);
+  mappaEl.dataset.stagione = stagioneAttiva;
+  animazioneImpianti?.impostaNeve?.(stagioneAttiva !== "estate");
 
-  function applicaStatoNeveMappa(innevata) {
-    if (!haNeve) return;
-    if (overrideStagione === "neve") innevata = true;
-    else if (overrideStagione === "estate") innevata = false;
-    if (mappaInnevata === innevata) return;
-    mappaInnevata = innevata;
-    mappaEl.dataset.stagione = mappaInnevata ? "neve" : "estate";
-    animazioneImpianti?.impostaNeve?.(mappaInnevata);
-    tileBaseAttiva = mappaInnevata ? "tiles-neve/" : "tiles/";
+  function zoomMaxPerStagione(stagione) {
+    if (stagione === "neve-reale" && Number.isFinite(area.tile.zoomMaxNeveReale)) {
+      return area.tile.zoomMaxNeveReale;
+    }
+    return ZMAX;
+  }
+
+  function aggiornaStagioneMappa() {
+    const prossima = scegliStagioneMappa({
+      neveSat: neveSatLive,
+      meteo: meteoLive,
+      impianti: impiantiLive,
+      tile: area.tile,
+      overrideStagione,
+    });
+    if (stagioneAttiva === prossima) return;
+    stagioneAttiva = prossima;
+    mappaEl.dataset.stagione = stagioneAttiva;
+    animazioneImpianti?.impostaNeve?.(stagioneAttiva !== "estate");
+    tileBaseAttiva = baseTilePerStagione(stagioneAttiva);
+    const zCap = zoomMaxPerStagione(stagioneAttiva);
     applicaSfondoMappa();
-    for (const [key, img] of tileCache.entries()) {
-      img.style.display = "";
-      img.src = tileBaseAttiva + key + "." + area.tile.formato;
+    for (const [key, img] of [...tileCache.entries()]) {
+      const zKey = Number(key.split("/")[0]);
+      if (zKey > zCap) {
+        img.remove();
+        tileCache.delete(key);
+      } else {
+        img.style.display = "";
+        img.src = tileBaseAttiva + key + "." + area.tile.formato;
+      }
     }
     renderTessere();
   }
@@ -270,7 +288,8 @@ async function avvia() {
     const s = 2 ** (stato.zoom - NATIVO);
     const dpr = Math.min(3, window.devicePixelRatio || 1);
     const dprBoost = dpr >= 1.75 ? 0.75 : dpr >= 1.25 ? 0.35 : 0;
-    const zInt = Math.max(ZMIN, Math.min(ZMAX, Math.round(stato.zoom + dprBoost)));
+    const zCap = zoomMaxPerStagione(stagioneAttiva);
+    const zInt = Math.max(ZMIN, Math.min(zCap, Math.round(stato.zoom + dprBoost)));
     const scaleZ = 2 ** (NATIVO - zInt);
     const span = TS * scaleZ;
 
@@ -1004,13 +1023,21 @@ async function avvia() {
 
     const satEl = document.getElementById("meteo-neve-sat");
     if (neveSatLive) {
-      const cov = neveSatLive.innevato ? (it ? "Innevato" : "Snow-covered") : (it ? "Assente / parziale" : "Clear / patchy");
-      satEl.textContent = `${cov} · ${neveSatLive.fonte || "Satellite"}${neveSatLive.data ? " (" + neveSatLive.data + ")" : ""}`;
+      const inn = Boolean(neveSatLive.innevata ?? neveSatLive.innevato);
+      const dt = neveSatLive.dataOsservazione || neveSatLive.data || "";
+      const cov = inn ? (it ? "Innevato" : "Snow-covered") : (it ? "Assente / parziale" : "Clear / patchy");
+      satEl.textContent = `${cov} · ${neveSatLive.fonte || "Satellite"}${dt ? " (" + dt + ")" : ""}`;
     } else if (meteoLive) {
       const cm = Math.round((meteoLive.piana.snow_depth || 0) * 100);
       satEl.textContent = it
         ? `Manto nevoso Open-Meteo: ${cm} cm in piana`
         : `Open-Meteo snow depth: ${cm} cm on plateau`;
+    }
+    const s2El = document.getElementById("meteo-neve-s2");
+    if (s2El) {
+      const testoS2 = testoFonteSentinel2(area.neveReale, lingua);
+      s2El.textContent = testoS2;
+      s2El.hidden = !testoS2;
     }
   }
 
@@ -1033,18 +1060,14 @@ async function avvia() {
     if (piana?.current) {
       meteoLive = { piana: piana.current, quota: quota?.current || null, aria: aria?.current || null };
     }
-    if (satNeve && typeof satNeve.innevato === "boolean") {
+    if (satNeve && (typeof satNeve.innevata === "boolean" || typeof satNeve.innevato === "boolean")) {
       neveSatLive = satNeve;
-      applicaStatoNeveMappa(satNeve.innevato);
-    } else if (meteoLive) {
-      const snowPiana = Number(meteoLive.piana.snow_depth || 0);
-      const snowQuota = Number(meteoLive.quota?.snow_depth || 0);
-      applicaStatoNeveMappa(snowPiana >= 0.05 || snowQuota >= 0.15);
     }
     if (imp && typeof imp.impiantiAperti === "number") {
       impiantiLive = imp;
       animazioneImpianti?.impostaLive(imp);
     }
+    aggiornaStagioneMappa();
     aggiornaBoxImpianti();
     aggiornaTestoMeteo();
   }

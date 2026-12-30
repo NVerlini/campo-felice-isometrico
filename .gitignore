@@ -6,3 +6,6 @@ web/dist/
 *.tmp
 anteprima-*.png
 .DS_Store
+anteprime-neve/
+data/raw/foto-campo/*.jpg
+data/raw/foto-campo/*.jpeg

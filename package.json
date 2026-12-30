@@ -13,7 +13,9 @@
     "export": "node pipeline/src/export.mjs",
     "build": "node scripts/build-web.mjs",
     "test": "node --test pipeline/src/*.test.mjs mcp-worker/test/*.test.mjs",
-    "render:neve": "node pipeline/src/render.mjs --stagione=neve"
+    "render:neve": "node pipeline/src/render.mjs --stagione=neve",
+    "neve:s2": "node pipeline/src/neve-sentinel2.mjs",
+    "foto:campo": "node pipeline/src/foto-campo.mjs"
   },
   "dependencies": {
     "esbuild": "^0.25.5",

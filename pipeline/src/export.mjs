@@ -19,8 +19,11 @@ const SRC_BASE = path.join(ROOT, "data/derived/campo-felice-base.png");
 const SRC_BASE_HD = path.join(ROOT, "data/derived/campo-felice-base-hd.png");
 const SRC_NEVE = path.join(ROOT, "data/derived/campo-felice-neve.png");
 const SRC_NEVE_HD = path.join(ROOT, "data/derived/campo-felice-neve-hd.png");
+const SRC_NEVE_REALE = path.join(ROOT, "data/derived/campo-felice-neve-reale.png");
+const META_NEVE_S2 = path.join(ROOT, "data/derived/neve-sentinel2-meta.json");
 const TILES_OUT = path.join(ROOT, "web/public/tiles");
 const TILES_NEVE_OUT = path.join(ROOT, "web/public/tiles-neve");
+const TILES_NEVE_REALE_OUT = path.join(ROOT, "web/public/tiles-neve-reale");
 const DATI_OUT = path.join(ROOT, "web/public/dati");
 
 const TS = CFG.camera.tileSize; // 512
@@ -113,7 +116,7 @@ async function generaPiramide(srcPng, srcHdPng, outDir, skyRgba, label) {
   return { totalTiles, totalBytes, zoomMax: zMaxEff };
 }
 
-async function generaDatiViewer(statsBase, statsNeve) {
+async function generaDatiViewer(statsBase, statsNeve, statsNeveReale, metaNeveS2) {
   const dem = await apriDem(path.join(ROOT, "data/raw/dem", `${CFG.dem.tile}.tif`));
   const quadro = creaQuadro(CFG);
   const luoghiBase = JSON.parse(readFileSync(path.join(ROOT, "config/luoghi.json"), "utf8"));
@@ -176,16 +179,31 @@ async function generaDatiViewer(statsBase, statsNeve) {
     tile: {
       url: "tiles/{z}/{x}/{y}.webp",
       urlNeve: statsNeve ? "tiles-neve/{z}/{x}/{y}.webp" : null,
+      urlNeveReale: statsNeveReale ? "tiles-neve-reale/{z}/{x}/{y}.webp" : null,
       formato: "webp",
       dimensione: TS,
       zoomMin: ZMIN,
       zoomMax: statsBase.zoomMax,
+      zoomMaxNeveReale: statsNeveReale ? statsNeveReale.zoomMax : null,
       nativo: NATIVO,
       sfondo: META.skyHex,
       sfondoNeve: "#d8e4ef",
       conteggio: statsBase.totalTiles,
       conteggioNeve: statsNeve ? statsNeve.totalTiles : 0,
+      conteggioNeveReale: statsNeveReale ? statsNeveReale.totalTiles : 0,
     },
+    neveReale: metaNeveS2
+      ? {
+          fonte: "Sentinel-2 L2A",
+          scenaId: metaNeveS2.scenaId,
+          dataIso: metaNeveS2.dataIso,
+          dataIt: metaNeveS2.dataIt,
+          oraCet: metaNeveS2.oraCet,
+          nuvoleBboxPct: metaNeveS2.nuvoleBboxPct,
+          areaNeveHa: metaNeveS2.areaNeveHa,
+          areaNeveKm2: metaNeveS2.areaNeveKm2,
+        }
+      : null,
     crediti: {
       osm: "© OpenStreetMap contributors (ODbL)",
       dem: CFG.dem.licenza,
@@ -209,7 +227,16 @@ async function main() {
   if (existsSync(SRC_NEVE)) {
     statsNeve = await generaPiramide(SRC_NEVE, SRC_NEVE_HD, TILES_NEVE_OUT, { r: 216, g: 228, b: 239, alpha: 1 }, "neve");
   }
-  await generaDatiViewer(statsBase, statsNeve);
+  let statsNeveReale = null;
+  let metaNeveS2 = null;
+  if (existsSync(SRC_NEVE_REALE)) {
+    // Piramide neve reale fino a z8 (nativo 1,25 m/px): mantiene web/dist ben sotto 50 MB
+    statsNeveReale = await generaPiramide(SRC_NEVE_REALE, null, TILES_NEVE_REALE_OUT, { r: 212, g: 223, b: 230, alpha: 1 }, "neve-reale");
+    if (existsSync(META_NEVE_S2)) {
+      metaNeveS2 = JSON.parse(readFileSync(META_NEVE_S2, "utf8"));
+    }
+  }
+  await generaDatiViewer(statsBase, statsNeve, statsNeveReale, metaNeveS2);
 }
 
 main().catch((err) => {
