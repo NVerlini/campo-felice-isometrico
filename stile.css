@@ -1243,3 +1243,114 @@ textarea,
     transition: none;
   }
 }
+
+
+/* Qualità dell'aria espandibile (dettaglio EAQI, UV e pollini) e orari ufficiali */
+#meteo .aria-live {
+  padding-top: 8px;
+}
+#meteo .aria-testa {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+}
+#meteo .aria-testa::-webkit-details-marker { display: none; }
+#meteo .aria-titolo {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+#meteo .aria-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  margin-left: auto;
+}
+#meteo .aria-punto {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+#meteo .aria-ottima { background: rgba(22, 163, 74, 0.14); color: #15803d; }
+#meteo .aria-buona { background: rgba(101, 163, 13, 0.15); color: #4d7c0f; }
+#meteo .aria-discreta { background: rgba(217, 119, 6, 0.16); color: #b45309; }
+#meteo .aria-scarsa { background: rgba(234, 88, 12, 0.16); color: #c2410c; }
+#meteo .aria-molto-scarsa { background: rgba(220, 38, 38, 0.16); color: #b91c1c; }
+#meteo .aria-pessima { background: rgba(126, 34, 206, 0.16); color: #7e22ce; }
+#meteo .aria-nd { background: rgba(100, 116, 139, 0.14); color: var(--muted); }
+#meteo .aria-freccia {
+  width: 6px;
+  height: 6px;
+  border-right: 1.6px solid var(--muted);
+  border-bottom: 1.6px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform 0.18s ease;
+  margin-top: -2px;
+}
+#meteo .aria-live[open] .aria-freccia {
+  transform: rotate(-135deg);
+  margin-top: 3px;
+}
+#meteo .aria-corpo {
+  margin-top: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+#meteo .aria-valori {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 11.5px;
+  color: var(--ink);
+}
+#meteo .aria-valori b {
+  font-weight: 600;
+  color: var(--muted);
+}
+#meteo .aria-extra {
+  font-size: 11.5px;
+  color: var(--ink);
+  line-height: 1.35;
+}
+#meteo .aria-extra b {
+  font-weight: 600;
+  color: var(--muted);
+  margin-right: 4px;
+}
+#meteo .aria-fonte {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+#meteo .meteo-orario {
+  margin-top: 3px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.scheda-orari {
+  margin: 0 0 8px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: rgba(15, 118, 110, 0.08);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+[data-luce="notte"] #meteo .aria-ottima { background: rgba(74, 222, 128, 0.18); color: #86efac; }
+[data-luce="notte"] #meteo .aria-buona { background: rgba(163, 230, 53, 0.18); color: #bef264; }
+[data-luce="notte"] #meteo .aria-discreta { background: rgba(251, 191, 36, 0.18); color: #fcd34d; }
+[data-luce="notte"] #meteo .aria-scarsa { background: rgba(251, 146, 60, 0.2); color: #fdba74; }
+[data-luce="notte"] #meteo .aria-molto-scarsa { background: rgba(248, 113, 113, 0.2); color: #fca5a5; }
+[data-luce="notte"] .scheda-orari { background: rgba(56, 189, 248, 0.14); }
