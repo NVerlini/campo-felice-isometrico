@@ -1,6 +1,6 @@
 /**
- * Selezione automatica della piramide di tessere (estate / neve reale Sentinel-2 / neve completa)
- * e formattazione della nota fonte Sentinel-2 (IT/EN).
+ * Selezione automatica della piramide di tessere (neve naturale / neve reale piste / estate)
+ * e testi chiari del pannello neve senza note tecniche interne.
  * Copyright (c) 2026 Nicola Verlini (MIT)
  */
 
@@ -50,10 +50,32 @@ export function baseTilePerStagione(stagione) {
   return "tiles/";
 }
 
+/** Formatta YYYY-MM-DD o DD/MM/YYYY come DD/MM per evitare a capo scomodi. */
+export function formattaDataGiornoMese(dataRaw) {
+  const s = String(dataRaw || "").trim();
+  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return `${iso[3]}/${iso[2]}`;
+  const it = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if (it) return `${it[1]}/${it[2]}`;
+  return s;
+}
+
+export function testoNeveNaturale(neveSat, lingua = "it") {
+  if (!neveSat) return "";
+  const inn = Boolean(neveSat.innevata ?? neveSat.innevato);
+  const dt = formattaDataGiornoMese(neveSat.dataOsservazione || neveSat.data);
+  if (lingua === "en") {
+    const stato = inn ? "present" : "absent";
+    return dt ? `Natural snow: ${stato} (satellite ${dt})` : `Natural snow: ${stato}`;
+  }
+  const stato = inn ? "presente" : "assente";
+  return dt ? `Neve naturale: ${stato} (satellite ${dt})` : `Neve naturale: ${stato}`;
+}
+
 export function testoFonteSentinel2(neveReale, lingua = "it") {
   if (!neveReale?.dataIt) return "";
-  const it = lingua === "it";
-  return it
-    ? `Neve osservata da satellite Sentinel-2 · ${neveReale.dataIt}`
-    : `Snow observed by Sentinel-2 satellite · ${neveReale.dataIt}`;
+  const dt = formattaDataGiornoMese(neveReale.dataIt);
+  return lingua === "en"
+    ? `Snow-covered slopes: observed ${dt} (Sentinel-2)`
+    : `Piste innevate: osservate il ${dt} (Sentinel-2)`;
 }

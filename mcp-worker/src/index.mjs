@@ -10,6 +10,7 @@ import { rispostaImpianti } from "./impianti.mjs";
 import { rispostaWebcam, rispostaWebcamImg } from "./webcam.mjs";
 import { rispostaNeve } from "./neve.mjs";
 import { rispostaClima } from "./clima.mjs";
+import { rispostaValanghe } from "./valanghe.mjs";
 
 const CORS = {
   "access-control-allow-origin": "*",
@@ -75,6 +76,7 @@ export function metadati() {
       webcam: "/api/webcam",
       neve: "/api/neve",
       clima: "/api/clima",
+      valanghe: "/api/valanghe",
     },
   };
 }
@@ -149,6 +151,9 @@ export function creaServer({ fetchFn = (...a) => fetch(...a), base = SITO, cache
     }
     if (url.pathname === "/api/clima" || url.pathname === "/api/clima/") {
       return gestisciGetApi(request, () => rispostaClima({ fetchFn, cache }, CORS));
+    }
+    if (url.pathname === "/api/valanghe" || url.pathname === "/api/valanghe/") {
+      return gestisciGetApi(request, () => rispostaValanghe({ fetchFn, cache }, CORS));
     }
     if (url.pathname === "/mcp") {
       if (request.method !== "POST") return new Response(null, { status: 405, headers: { allow: "POST, OPTIONS", ...CORS } });

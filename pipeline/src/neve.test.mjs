@@ -12,6 +12,7 @@ import {
   baseTilePerStagione,
   scegliStagioneMappa,
   testoFonteSentinel2,
+  testoNeveNaturale,
 } from "../../web/src/neve.mjs";
 import { leggiExifGps } from "./foto-campo.mjs";
 
@@ -64,11 +65,19 @@ test("Scelta piramide: senza maschera neve reale ripiega su tiles/", () => {
 test("Fonte Sentinel-2: testo IT/EN discreto e metadati presenti in area.json e HTML", () => {
   assert.equal(
     testoFonteSentinel2({ dataIt: "22/12/2026" }, "it"),
-    "Neve osservata da satellite Sentinel-2 · 22/12/2026"
+    "Piste innevate: osservate il 22/12 (Sentinel-2)"
   );
   assert.equal(
     testoFonteSentinel2({ dataIt: "22/12/2026" }, "en"),
-    "Snow observed by Sentinel-2 satellite · 22/12/2026"
+    "Snow-covered slopes: observed 22/12 (Sentinel-2)"
+  );
+  assert.equal(
+    testoNeveNaturale({ innevata: false, data: "2026-12-30" }, "it"),
+    "Neve naturale: assente (satellite 30/12)"
+  );
+  assert.equal(
+    testoNeveNaturale({ innevata: true, data: "2026-12-30" }, "en"),
+    "Natural snow: present (satellite 30/12)"
   );
   assert.equal(testoFonteSentinel2(null, "it"), "");
 

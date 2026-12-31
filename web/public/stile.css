@@ -1354,3 +1354,289 @@ textarea,
 [data-luce="notte"] #meteo .aria-scarsa { background: rgba(251, 146, 60, 0.2); color: #fdba74; }
 [data-luce="notte"] #meteo .aria-molto-scarsa { background: rgba(248, 113, 113, 0.2); color: #fca5a5; }
 [data-luce="notte"] .scheda-orari { background: rgba(56, 189, 248, 0.14); }
+
+/* Timbri estivi */
+.btn-mappa-timbri {
+  position: relative;
+}
+.btn-timbri-count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #b45309;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.28);
+}
+#timbri {
+  position: fixed;
+  right: 14px;
+  top: 76px;
+  width: min(370px, calc(100vw - 28px));
+  max-height: calc(100dvh - 110px);
+  display: flex;
+  flex-direction: column;
+  z-index: 42;
+  overflow: hidden;
+  padding: 14px 16px 16px;
+}
+#timbri .timbri-corpo {
+  padding: 10px 0 0;
+}
+#timbri[hidden] { display: none; }
+.timbri-corpo {
+  padding: 12px 16px 16px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.timbri-grado {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--ink);
+  line-height: 1.4;
+}
+.timbri-grado strong {
+  color: #9a3412;
+}
+.timbri-barra {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.28);
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.timbri-barra span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #b45309, #d97706);
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+.timbri-spiega {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.timbri-collezione {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+.timbri-collezione li {
+  margin: 0;
+}
+.timbro-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 5px;
+  border-radius: 10px;
+  border: 1px solid var(--panel-border);
+  background: rgba(148, 163, 184, 0.1);
+  color: var(--muted);
+  font: inherit;
+  font-size: 10.5px;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+.timbro-card:hover {
+  transform: translateY(-1px);
+  border-color: rgba(180, 83, 9, 0.45);
+}
+.timbro-card.preso {
+  background: rgba(217, 119, 6, 0.13);
+  border-color: rgba(180, 83, 9, 0.55);
+  color: #9a3412;
+  font-weight: 600;
+}
+.timbro-card-ref {
+  font-size: 9.5px;
+  opacity: 0.78;
+}
+.timbri-azioni {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.timbri-condividi-esito {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.scheda-timbro {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 8px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(180, 83, 9, 0.25);
+  background: rgba(217, 119, 6, 0.08);
+}
+.scheda-timbro[hidden] { display: none; }
+.scheda-timbro.fatto {
+  border-color: rgba(22, 163, 74, 0.35);
+  background: rgba(22, 163, 74, 0.09);
+}
+.timbro-icona {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(180, 83, 9, 0.14);
+  color: #9a3412;
+}
+.scheda-timbro.fatto .timbro-icona {
+  background: rgba(22, 163, 74, 0.16);
+  color: #15803d;
+}
+.timbro-testi {
+  flex: 1;
+  min-width: 0;
+}
+.timbro-testi strong {
+  display: block;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+.timbro-esito {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+.timbro-btn {
+  flex: 0 0 auto;
+  font-size: 11.5px;
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+.sentiero-timbro-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  background: rgba(217, 119, 6, 0.12);
+  color: #9a3412;
+}
+.sentiero-timbro-pill.preso {
+  background: rgba(22, 163, 74, 0.14);
+  color: #15803d;
+}
+.pin.timbrato .pin-dot {
+  box-shadow: 0 0 0 2.5px #d97706, 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+[data-luce="notte"] .timbri-grado strong,
+[data-luce="notte"] .timbro-card.preso,
+[data-luce="notte"] .timbro-icona,
+[data-luce="notte"] .sentiero-timbro-pill {
+  color: #fbbf24;
+}
+[data-luce="notte"] .scheda-timbro.fatto .timbro-icona,
+[data-luce="notte"] .sentiero-timbro-pill.preso {
+  color: #86efac;
+}
+@media (max-width: 680px) {
+  #timbri {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    width: auto;
+    max-height: 68dvh;
+    border-radius: 16px 16px 0 0;
+  }
+}
+
+/* Bollettino valanghe Meteomont (EAWS) */
+.valanghe-box { display: flex; flex-direction: column; gap: 5px; }
+.eaws-riga { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.eaws-ico { flex: 0 0 auto; border-radius: 4px; display: block; }
+.eaws-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  white-space: nowrap;
+}
+.eaws-meta { font-size: 11.5px; color: var(--testo-tenue, #5b6472); line-height: 1.35; }
+.eaws-link { font-size: 12px; font-weight: 600; color: var(--accento, #1e5aa8); text-decoration: none; }
+.eaws-link:hover { text-decoration: underline; }
+
+/* Zero termico e vento in quota (24-48 h) */
+.quota-corpo { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; }
+.quota-riep { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-size: 11.5px; }
+.quota-riep > div {
+  background: rgba(15, 23, 42, 0.045); border-radius: 8px; padding: 5px 7px;
+  display: flex; flex-direction: column; gap: 1px;
+}
+.quota-riep span { font-size: 10.5px; color: var(--testo-tenue, #5b6472); }
+.quota-riep strong { font-size: 12px; white-space: nowrap; }
+.quota-tab { width: 100%; border-collapse: collapse; font-size: 11px; }
+.quota-tab th, .quota-tab td { padding: 3px 4px; text-align: right; border-bottom: 1px solid rgba(15, 23, 42, 0.08); white-space: nowrap; }
+.quota-tab th:first-child, .quota-tab td:first-child { text-align: left; }
+.quota-tab th { font-weight: 600; color: var(--testo-tenue, #5b6472); }
+
+/* Profilo altimetrico sentieri e download GPX */
+.scheda-profilo {
+  margin: 8px 0 6px; padding: 8px 10px; border-radius: 10px;
+  background: rgba(15, 23, 42, 0.04); border: 1px solid rgba(15, 23, 42, 0.09);
+}
+.profilo-testa { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; flex-wrap: wrap; }
+.profilo-metriche { font-size: 11.5px; font-weight: 600; color: var(--testo, #1e293b); }
+.profilo-readout { font-size: 11px; color: var(--accento, #1e5aa8); font-weight: 600; min-height: 15px; }
+.profilo-svg { width: 100%; height: auto; display: block; touch-action: pan-y; cursor: crosshair; }
+.profilo-svg .asse { stroke: rgba(15, 23, 42, 0.25); stroke-width: 1; }
+.profilo-svg .griglia { stroke: rgba(15, 23, 42, 0.1); stroke-dasharray: 2 3; stroke-width: 1; }
+.profilo-svg .area { fill: rgba(30, 90, 168, 0.16); }
+.profilo-svg .linea { fill: none; stroke: #1e5aa8; stroke-width: 2; stroke-linejoin: round; }
+.profilo-svg .cursore { stroke: #d97706; stroke-width: 1.2; stroke-dasharray: 2 2; }
+.profilo-svg .cursore-pt { fill: #d97706; stroke: #fff; stroke-width: 1.5; }
+.profilo-svg .lbl-y, .profilo-svg .lbl-x { font-size: 9.5px; fill: #475569; font-family: system-ui, sans-serif; }
+.profilo-azioni { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.profilo-attr { font-size: 10px; color: var(--testo-tenue, #64748b); }
+.btn-gpx {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 10px; border-radius: 8px; border: 1px solid rgba(30, 90, 168, 0.35);
+  background: rgba(30, 90, 168, 0.08); color: #1e4b8f; font-size: 12px; font-weight: 600;
+  cursor: pointer;
+}
+.btn-gpx:hover { background: rgba(30, 90, 168, 0.16); }
+
+/* Bus & fermate OSM nella Guida */
+.bus-sub { font-size: 11.5px; font-weight: 600; margin: 8px 0 4px; color: var(--testo-tenue, #475569); }
+.bus-fermate { display: flex; flex-wrap: wrap; gap: 5px; }
+.bus-stop-btn, .bus-stop-tag {
+  font-size: 11.5px; padding: 3px 8px; border-radius: 999px;
+  background: rgba(15, 23, 42, 0.06); color: var(--testo, #1e293b);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+}
+.bus-stop-btn { cursor: pointer; font-weight: 600; color: #1e4b8f; background: rgba(30, 90, 168, 0.08); border-color: rgba(30, 90, 168, 0.3); }
+.bus-stop-btn:hover { background: rgba(30, 90, 168, 0.16); }
+.nowrap { white-space: nowrap; }
+
+/* Polish timbri grado + mobile safe bottom padding */
+.timbri-grado { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+#timbri .timbri-corpo { padding-bottom: max(20px, env(safe-area-inset-bottom)); }

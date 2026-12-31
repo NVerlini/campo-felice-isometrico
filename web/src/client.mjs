@@ -13,6 +13,11 @@ import { faseLuce, orariSole, oraEsattaRoma, CENTRO_CAMPO_FELICE } from "./sole.
 import { creaAnimazioneImpianti } from "./impianti-animazione.mjs";
 import { baseTilePerStagione, scegliStagioneMappa, testoFonteSentinel2 } from "./neve.mjs";
 import { urlAria, leggiAria, riepilogoAria } from "./aria.mjs";
+import { testoNeveNaturale } from "./neve.mjs";
+import { preparaValangheUi } from "./valanghe.mjs";
+import { riepilogoQuota, direzioneVento } from "./quota.mjs";
+import { svgProfilo, creaGpx, nomeFileGpx, formatTempo } from "./sentieri-profilo.mjs";
+import { CHIAVE_TIMBRI, TIMBRI_CF, gradoTimbri, trovaTimbroPerLuogo, trovaTimbroPerSentiero, esitoTimbro, formattaDistanza, testoCondivisioneTimbri, svgIconaTimbro } from "./timbri.mjs";
 
 const MONTE_ROTONDO = { lat: 42.1983263, lon: 13.482705, quotaM: 2060 };
 const DEFAULT_WORKER_API = "https://campo-felice-isometrico-mcp.nicolaverlini.workers.dev";
@@ -66,6 +71,12 @@ const TESTI = {
     accessoRoma: "Da Roma / L'Aquila: Autostrada A24 uscita Tornimparte, poi SR 696 fino alla piana di Campo Felice.",
     accessoRocca: "Da Rocca di Cambio / Altopiano delle Rocche: SR 696 attraverso la Galleria del Serralunga.",
     accessoParcheggi: "Parcheggi pubblici (OSM): piazzali principali alla base impianti di Campo Felice (1.535 m) e al Piazzale Brecciara (1.420 m).",
+    busTitolo: "Autobus e trasporto pubblico",
+    busTua: "TUA Abruzzo: collegamenti extraurbani regionali da L'Aquila e Avezzano verso l'Altopiano delle Rocche (Rocca di Cambio, Rocca di Mezzo) e Lucoli.",
+    busNota: "Per raggiungere la piana di Campo Felice dalle fermate dei paesi vicini si prosegue lungo la SR 696.",
+    busFermateTitolo: "Fermate vicine mappate su OpenStreetMap:",
+    busLinkTua: "Linee e orari TUA Abruzzo ↗",
+    busLinkTuaHome: "Portale TUA Abruzzo ↗",
     sicurezzaTitolo: "Sicurezza in montagna",
     sicNue: "Numero Unico di Emergenza (attiva anche il Soccorso Alpino CNSAS Abruzzo)",
     sicValanghe: "Bollettino neve e valanghe",
@@ -204,6 +215,10 @@ async function avvia() {
   let climaDati = null;
   let soleLive = null;
   let ariaLive = null;
+  let valangheLive = null;
+  let quotaLive = null;
+  let sentieroSelezionato = null;
+  let timbroAttivo = null;
 
   // Stato manto nevoso della mappa (automatico da satellite / piste / Open-Meteo; param URL solo per test/preview)
   const params = new URLSearchParams(window.location.search);
@@ -527,10 +542,279 @@ async function avvia() {
     }
   }
 
+
+  // Timbri estivi Campo Felice (localStorage + GPS)
+  const timbriEl = document.getElementById("timbri");
+  function leggiTimbri() {
+    try { return JSON.parse(localStorage.getItem(CHIAVE_TIMBRI) || "{}"); } catch { return {}; }
+  }
+  function salvaTimbri(m) {
+    try { localStorage.setItem(CHIAVE_TIMBRI, JSON.stringify(m)); } catch {}
+  }
+
+  function aggiornaRiquadroTimbro(tb) {
+    timbroAttivo = tb || null;
+    const box = document.getElementById("scheda-timbro");
+    if (!box) return;
+    if (!tb) { box.hidden = true; return; }
+    const en = lingua === "en";
+    const salvati = leggiTimbri();
+    const preso = Boolean(salvati[tb.id]);
+    document.getElementById("scheda-timbro-icona").innerHTML = svgIconaTimbro(tb.icona);
+    document.getElementById("scheda-timbro-titolo").textContent = (en ? "Summer stamp: " : "Timbro estivo: ") + (en ? tb.nomeEn : tb.nome);
+    const esitoEl = document.getElementById("scheda-timbro-esito");
+    esitoEl.classList.remove("ok", "err");
+    esitoEl.textContent = preso
+      ? (en ? "Collected on " + new Date(salvati[tb.id]).toLocaleDateString("en-GB") : "Timbrato il " + new Date(salvati[tb.id]).toLocaleDateString("it-IT"))
+      : (en ? "Summer hiking route · reach this spot and tap Stamp here (GPS)." : "Itinerario escursionistico estivo · raggiungi la meta e premi Timbra qui (GPS).");
+    const btn = document.getElementById("scheda-timbro-btn");
+    btn.textContent = preso ? (en ? "Stamped ✓" : "Già timbrato ✓") : (en ? "Stamp here (GPS)" : "Timbra qui (GPS)");
+    btn.disabled = preso;
+    box.hidden = false;
+  }
+
+  function tentaTimbroGps() {
+    if (!timbroAttivo) return;
+    const en = lingua === "en";
+    const esitoEl = document.getElementById("scheda-timbro-esito");
+    const btn = document.getElementById("scheda-timbro-btn");
+    if (!navigator.geolocation) {
+      esitoEl.classList.add("err");
+      esitoEl.textContent = en ? "GPS not available on this device." : "GPS non disponibile su questo dispositivo.";
+      return;
+    }
+    btn.disabled = true;
+    esitoEl.classList.remove("ok", "err");
+    esitoEl.textContent = en ? "Checking GPS position…" : "Verifica posizione GPS…";
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const res = esitoTimbro(pos.coords.latitude, pos.coords.longitude, timbroAttivo);
+        if (res.ok) {
+          const salvati = leggiTimbri();
+          salvati[timbroAttivo.id] = Date.now();
+          salvaTimbri(salvati);
+          esitoEl.classList.add("ok");
+          esitoEl.textContent = en ? "Stamp collected!" : "Timbro raccolto!";
+          aggiornaPannelloTimbri();
+          aggiornaRiquadroTimbro(timbroAttivo);
+          popolaGuidaSentieri();
+        } else {
+          btn.disabled = false;
+          esitoEl.classList.add("err");
+          esitoEl.textContent = en
+            ? `You are ${formattaDistanza(res.distanzaM, "en")} away (within ${res.raggioM} m required).`
+            : `Sei a ${formattaDistanza(res.distanzaM, "it")} dalla meta (serve entro ${res.raggioM} m).`;
+        }
+      },
+      () => {
+        btn.disabled = false;
+        esitoEl.classList.add("err");
+        esitoEl.textContent = en ? "Location permission denied or unavailable." : "Permesso posizione negato o GPS non disponibile.";
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 }
+    );
+  }
+
+  function aggiornaPannelloTimbri() {
+    if (!timbriEl) return;
+    const en = lingua === "en";
+    const salvati = leggiTimbri();
+    const presi = TIMBRI_CF.filter((t) => salvati[t.id]).length;
+    const badge = document.getElementById("btn-timbri-count");
+    if (badge) badge.textContent = `${presi}/${TIMBRI_CF.length}`;
+    document.getElementById("timbri-titolo").textContent = en ? "Summer Stamps · Campo Felice" : "Timbri estivi · Campo Felice";
+    const gradoEl = document.getElementById("timbri-grado");
+    gradoEl.innerHTML = `<span>${gradoTimbri(presi, lingua)}</span><strong>${presi}/${TIMBRI_CF.length}</strong>`;
+    document.getElementById("timbri-barra-fill").style.width = Math.round((presi / TIMBRI_CF.length) * 100) + "%";
+    document.getElementById("timbri-spiega").textContent = en
+      ? "Summer hiking itineraries across the 6 peaks above 1,900 m, the dinosaur footprints and natural landmarks around Campo Felice. Tap a badge to open it on the map."
+      : "Itinerari escursionistici estivi sulle 6 cime oltre i 1.900 m, le impronte di dinosauro e i luoghi naturali attorno a Campo Felice. Tocca un badge per aprirlo sulla mappa.";
+    const btnCond = document.getElementById("timbri-condividi");
+    if (btnCond) btnCond.textContent = en ? "Share progress" : "Condividi progressi";
+
+    const grid = document.getElementById("timbri-collezione");
+    grid.innerHTML = "";
+    for (const tb of TIMBRI_CF) {
+      const preso = Boolean(salvati[tb.id]);
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "timbro-card" + (preso ? " preso" : "");
+      card.innerHTML = `
+        <span class="timbro-ico">${svgIconaTimbro(tb.icona)}</span>
+        <span class="timbro-nome"></span>
+        <span class="timbro-quota">${tb.quota}</span>
+      `;
+      card.querySelector(".timbro-nome").textContent = en ? tb.nomeEn : tb.nome;
+      card.title = en ? tb.mottoEn : tb.motto;
+      card.addEventListener("click", () => {
+        chiudiTimbri();
+        const luogo = luoghi.find((l) => l.id === tb.luogoId);
+        if (luogo) { apriScheda(luogo, true); return; }
+        const st = tb.sentieroId && sentieri.find((s) => s.id === tb.sentieroId);
+        if (st) apriSchedaSentiero(st);
+      });
+      grid.appendChild(card);
+    }
+  }
+
+  function chiudiTimbri() {
+    if (!timbriEl) return;
+    timbriEl.hidden = true;
+    document.getElementById("btn-timbri")?.setAttribute("aria-expanded", "false");
+  }
+
+  function apriTimbri() {
+    if (!timbriEl) return;
+    const eraAperto = !timbriEl.hidden;
+    if (eraAperto) { chiudiTimbri(); return; }
+    chiudiGuida();
+    chiudiScheda();
+    chiudiWebcam();
+    if (window.innerWidth <= 680) {
+      document.getElementById("meteo-dettagli").hidden = true;
+      document.getElementById("meteo-toggle").setAttribute("aria-expanded", "false");
+    }
+    aggiornaPannelloTimbri();
+    timbriEl.hidden = false;
+    document.getElementById("btn-timbri")?.setAttribute("aria-expanded", "true");
+  }
+
+  document.getElementById("btn-timbri")?.addEventListener("click", apriTimbri);
+  document.getElementById("timbri-chiudi")?.addEventListener("click", chiudiTimbri);
+  document.getElementById("scheda-timbro-btn")?.addEventListener("click", tentaTimbroGps);
+  document.getElementById("timbri-condividi")?.addEventListener("click", async () => {
+    const salvati = leggiTimbri();
+    const presi = TIMBRI_CF.filter((t) => salvati[t.id]).length;
+    const testo = testoCondivisioneTimbri(presi, TIMBRI_CF.length, lingua);
+    const esito = document.getElementById("timbri-condividi-esito");
+    try {
+      if (navigator.share) {
+        await navigator.share({ text: testo, url: location.href });
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(testo + " " + location.href);
+        esito.textContent = lingua === "en" ? "Copied!" : "Copiato!";
+        setTimeout(() => { esito.textContent = ""; }, 2500);
+      }
+    } catch {}
+  });
+
+  function scaricaGpxSentiero(st) {
+    if (!st?.trattiGeo?.length) return;
+    const en = lingua === "en";
+    const nome = "CAI " + st.ref + " — " + (en ? st.titoloEn : st.titolo);
+    const xml = creaGpx({ nome, tratti: st.trattiGeo });
+    const blob = new Blob([xml], { type: "application/gpx+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = nomeFileGpx(st.ref, st.titolo);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function aggiornaRiquadroProfilo(st) {
+    const box = document.getElementById("scheda-profilo");
+    if (!box) return;
+    if (!st || !Array.isArray(st.profilo) || !st.profilo.length) {
+      box.hidden = true;
+      box.innerHTML = "";
+      return;
+    }
+    const en = lingua === "en";
+    const parts = [];
+    if (Number.isFinite(st.dislivelloPosM)) parts.push(`D+ ${st.dislivelloPosM} m`);
+    if (Number.isFinite(st.dislivelloNegM)) parts.push(`D− ${st.dislivelloNegM} m`);
+    if (Number.isFinite(st.tempoMin)) parts.push((en ? "Est. " : "Tempo CAI ") + formatTempo(st.tempoMin, lingua));
+    const svg = svgProfilo(st.profilo, { lang: lingua, quotaMin: st.quotaMinM, quotaMax: st.quotaMaxM });
+    const haGpx = Array.isArray(st.trattiGeo) && st.trattiGeo.length > 0;
+    box.innerHTML = `
+      <div class="profilo-testa">
+        <span class="profilo-metriche">${parts.join(" · ")}</span>
+        <span class="profilo-readout" aria-live="polite"></span>
+      </div>
+      ${svg}
+      <div class="profilo-azioni">
+        <span class="profilo-attr">© OpenStreetMap (ODbL) · Copernicus DEM</span>
+        ${haGpx ? `<button type="button" class="btn-gpx">${en ? "Download GPX" : "Scarica GPX"}</button>` : ""}
+      </div>
+    `;
+    box.hidden = false;
+
+    const svgEl = box.querySelector(".profilo-svg");
+    const readout = box.querySelector(".profilo-readout");
+    if (svgEl && readout) {
+      const curs = svgEl.querySelector(".cursore");
+      const pt = svgEl.querySelector(".cursore-pt");
+      const ml = Number(svgEl.dataset.ml), mr = Number(svgEl.dataset.mr);
+      const mt = Number(svgEl.dataset.mt), mb = Number(svgEl.dataset.mb);
+      const dMax = Number(svgEl.dataset.dmax) || 1;
+      const eMin = Number(svgEl.dataset.emin), eMax = Number(svgEl.dataset.emax);
+      const w = 300 - ml - mr, h = 112 - mt - mb;
+      const aggiornaCursore = (clientX) => {
+        const rect = svgEl.getBoundingClientRect();
+        if (!rect.width) return;
+        const xSvg = ((clientX - rect.left) / rect.width) * 300;
+        const frac = Math.min(1, Math.max(0, (xSvg - ml) / w));
+        const dTarget = frac * dMax;
+        let best = st.profilo[0], bestDiff = Infinity;
+        for (const p of st.profilo) {
+          const diff = Math.abs(p[0] - dTarget);
+          if (diff < bestDiff) { bestDiff = diff; best = p; }
+        }
+        const cx = ml + (best[0] / dMax) * w;
+        const cy = mt + (1 - (best[1] - eMin) / (eMax - eMin)) * h;
+        curs.setAttribute("x1", cx.toFixed(1)); curs.setAttribute("x2", cx.toFixed(1)); curs.hidden = false;
+        pt.setAttribute("cx", cx.toFixed(1)); pt.setAttribute("cy", cy.toFixed(1)); pt.hidden = false;
+        const kmStr = en ? best[0].toFixed(2) : best[0].toFixed(2).replace(".", ",");
+        readout.textContent = `${kmStr} km · ${best[1]} m`;
+      };
+      svgEl.addEventListener("pointermove", (e) => aggiornaCursore(e.clientX));
+      svgEl.addEventListener("pointerdown", (e) => aggiornaCursore(e.clientX));
+      svgEl.addEventListener("pointerleave", () => { curs.hidden = true; pt.hidden = true; readout.textContent = ""; });
+    }
+    const btnGpx = box.querySelector(".btn-gpx");
+    if (btnGpx) btnGpx.addEventListener("click", () => scaricaGpxSentiero(st));
+  }
+
+  function apriSchedaSentiero(st) {
+    chiudiWebcam();
+    chiudiPannelliMobile();
+    chiudiTimbri();
+    selezionato = null;
+    sentieroSelezionato = st;
+    const en = lingua === "en";
+    document.getElementById("scheda-cat").textContent = (en ? "CAI Trail" : "Sentiero CAI") + " " + st.ref;
+    document.getElementById("scheda-nome").textContent = en ? st.titoloEn : st.titolo;
+    document.getElementById("scheda-quota").textContent = st.lunghezzaKm + " km · " + st.quotaMinM + "–" + st.quotaMaxM + " m (Δ " + st.dislivelloM + " m)";
+    const orariEl = document.getElementById("scheda-orari");
+    if (orariEl) orariEl.hidden = true;
+    document.getElementById("scheda-desc").textContent = en ? st.descrizioneEn : st.descrizione;
+    document.getElementById("scheda-coord").textContent = st.centro ? (st.centro.lat.toFixed(4) + "° N, " + st.centro.lon.toFixed(4) + "° E") : "";
+    const firstOsm = String(st.osm || "").split(/\s+/)[0];
+    const osmEl = document.getElementById("scheda-osm");
+    osmEl.hidden = !firstOsm;
+    if (firstOsm) osmEl.href = "https://www.openstreetmap.org/" + firstOsm;
+    const logoEl = document.getElementById("scheda-logo");
+    logoEl.hidden = true;
+    logoEl.removeAttribute("src");
+    const linkEl = document.getElementById("scheda-link");
+    linkEl.innerHTML = "";
+    linkEl.hidden = true;
+    schedaEl.classList.remove("con-logo");
+    aggiornaRiquadroProfilo(st);
+    aggiornaRiquadroTimbro(trovaTimbroPerSentiero(st.id));
+    schedaEl.hidden = false;
+    aggiornaVista();
+  }
+
   function apriScheda(l, centra = false) {
     chiudiWebcam();
     chiudiPannelliMobile();
     selezionato = l;
+    sentieroSelezionato = null;
+    chiudiTimbri();
     const t = TESTI[lingua];
     document.getElementById("scheda-cat").textContent = lingua === "en" ? l.categoriaEn : l.categoria;
     document.getElementById("scheda-nome").textContent = lingua === "en" ? l.nomeEn : l.nome;
@@ -574,6 +858,8 @@ async function avvia() {
     }
     linkEl.hidden = links.length === 0;
     schedaEl.classList.toggle("con-logo", Boolean(l.logo));
+    aggiornaRiquadroProfilo(null);
+    aggiornaRiquadroTimbro(trovaTimbroPerLuogo(l.id));
     schedaEl.hidden = false;
     if (centra) {
       stato.cx = l.artX;
@@ -585,6 +871,8 @@ async function avvia() {
 
   function chiudiScheda() {
     selezionato = null;
+    sentieroSelezionato = null;
+    timbroAttivo = null;
     schedaEl.hidden = true;
     renderPins();
     ridisegnaMappa();
@@ -738,14 +1026,25 @@ async function avvia() {
       `;
       btn.querySelector(".sentiero-titolo").textContent = lingua === "en" ? st.titoloEn : st.titolo;
       btn.querySelector(".sentiero-desc").textContent = lingua === "en" ? st.descrizioneEn : st.descrizione;
+      const tb = trovaTimbroPerSentiero(st.id);
+      if (tb) {
+        const salvati = leggiTimbri();
+        const preso = Boolean(salvati[tb.id]);
+        const pill = document.createElement("span");
+        pill.className = "sentiero-timbro-pill" + (preso ? " preso" : "");
+        pill.textContent = preso
+          ? (lingua === "en" ? "✓ Stamp: " : "✓ Timbro: ") + (lingua === "en" ? tb.nomeEn : tb.nome)
+          : (lingua === "en" ? "Summer stamp: " : "Timbro estivo: ") + (lingua === "en" ? tb.nomeEn : tb.nome);
+        btn.appendChild(pill);
+      }
       btn.addEventListener("click", () => {
         if (st.centro?.artX != null) {
           stato.cx = st.centro.artX;
           stato.cy = st.centro.artY;
           if (stato.zoom < 5.8) stato.zoom = 5.9;
-          aggiornaVista();
         }
-        if (window.innerWidth <= 680) chiudiGuida();
+        chiudiGuida();
+        apriSchedaSentiero(st);
       });
       li.appendChild(btn);
       ul.appendChild(li);
@@ -903,6 +1202,7 @@ async function avvia() {
       wcPinEls.get(wc.id).querySelector(".pin-lbl").textContent = lingua === "en" ? wc.nomeEn : wc.nome;
     }
     if (selezionato) apriScheda(selezionato, false);
+    if (sentieroSelezionato) apriSchedaSentiero(sentieroSelezionato);
     if (webcamAttiva) apriWebcam(webcamAttiva, false);
     popolaGuidaWebcam();
     popolaGuidaSentieri();
@@ -910,6 +1210,8 @@ async function avvia() {
     aggiornaListaRicerca();
     aggiornaLuceEOrario();
     aggiornaTestoMeteo();
+    disegnaValanghe();
+    disegnaQuota();
     disegnaAria();
     disegnaClima();
   }
@@ -1055,22 +1357,99 @@ async function avvia() {
 
     const satEl = document.getElementById("meteo-neve-sat");
     if (neveSatLive) {
-      const inn = Boolean(neveSatLive.innevata ?? neveSatLive.innevato);
-      const dt = neveSatLive.dataOsservazione || neveSatLive.data || "";
-      const cov = inn ? (it ? "Innevato" : "Snow-covered") : (it ? "Assente / parziale" : "Clear / patchy");
-      satEl.textContent = `${cov} · ${neveSatLive.fonte || "Satellite"}${dt ? " (" + dt + ")" : ""}`;
+      const testoSat = testoNeveNaturale(neveSatLive, lingua);
+      satEl.innerHTML = testoSat.replace(/\(([^)]+)\)$/, '(<span class="nowrap">$1</span>)');
     } else if (meteoLive) {
       const cm = Math.round((meteoLive.piana.snow_depth || 0) * 100);
       satEl.textContent = it
-        ? `Manto nevoso Open-Meteo: ${cm} cm in piana`
-        : `Open-Meteo snow depth: ${cm} cm on plateau`;
+        ? `Neve naturale: ${cm} cm in piana`
+        : `Natural snow: ${cm} cm on plateau`;
     }
     const s2El = document.getElementById("meteo-neve-s2");
     if (s2El) {
       const testoS2 = testoFonteSentinel2(area.neveReale, lingua);
-      s2El.textContent = testoS2;
+      s2El.innerHTML = testoS2.replace(/\(([^)]+)\)$/, '(<span class="nowrap">$1</span>)');
       s2El.hidden = !testoS2;
     }
+  }
+
+
+  function disegnaValanghe() {
+    const box = document.getElementById("valanghe-box");
+    if (!box) return;
+    const v = preparaValangheUi(valangheLive, lingua);
+    box.replaceChildren();
+    const h3 = document.createElement("h3");
+    h3.textContent = v.titolo;
+    box.appendChild(h3);
+    if (v.disponibile) {
+      const riga = document.createElement("div");
+      riga.className = "eaws-riga";
+      riga.innerHTML = v.iconaSvg;
+      const badge = document.createElement("span");
+      badge.className = "eaws-badge";
+      badge.style.background = v.colore;
+      badge.style.color = v.testoColore;
+      badge.textContent = `${v.scala} · ${v.nome}`;
+      riga.appendChild(badge);
+      box.appendChild(riga);
+      const meta = document.createElement("p");
+      meta.className = "eaws-meta";
+      const parti = [v.settore, v.dataTxt ? (lingua === "en" ? "Issued " : "Emesso ") + v.dataTxt : ""].filter(Boolean);
+      meta.textContent = parti.join(" · ");
+      box.appendChild(meta);
+    }
+    const a = document.createElement("a");
+    a.className = "eaws-link";
+    a.href = v.url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.textContent = v.linkTesto;
+    box.appendChild(a);
+  }
+
+  function disegnaQuota() {
+    const box = document.getElementById("quota-details");
+    const testa = document.getElementById("quota-summary");
+    const corpo = document.getElementById("quota-corpo");
+    if (!box || !testa || !corpo) return;
+    if (!quotaLive) { box.hidden = true; return; }
+    const en = lingua === "en";
+    box.hidden = false;
+    testa.replaceChildren();
+    const tit = document.createElement("span");
+    tit.className = "aria-titolo";
+    tit.textContent = en ? "Freezing level & summit wind (48 h)" : "Zero termico e vento in quota (48 h)";
+    const pill = document.createElement("span");
+    pill.className = "aria-pill aria-nd";
+    pill.textContent = quotaLive.zeroTermicoAttualeM != null
+      ? `0°C ${quotaLive.zeroTermicoAttualeM.toLocaleString("it-IT")} m`
+      : `${quotaLive.ventoMax24Kmh} km/h`;
+    const freccia = document.createElement("span");
+    freccia.className = "aria-freccia";
+    freccia.setAttribute("aria-hidden", "true");
+    testa.append(tit, pill, freccia);
+
+    const righe = quotaLive.fasce.map((f) => {
+      const zt = f.zeroTermicoM != null ? f.zeroTermicoM.toLocaleString("it-IT") + " m" : "–";
+      const dir = direzioneVento(f.dirDeg, lingua);
+      const vn = f.ventoKmh != null ? `${f.ventoKmh}${f.rafficheKmh ? "/" + f.rafficheKmh : ""} km/h${dir ? " " + dir : ""}` : "–";
+      const nv = f.neveCm > 0 ? f.neveCm + " cm" : "0 cm";
+      return `<tr><td>${f.giorno} ${f.ora}</td><td>${zt}</td><td>${vn}</td><td>${nv}</td></tr>`;
+    }).join("");
+
+    corpo.innerHTML = `
+      <div class="quota-riep">
+        <div><span>${en ? "0°C level (48h)" : "Zero termico"}</span><strong>${quotaLive.zeroTermicoMinM ?? "–"}–${quotaLive.zeroTermicoMaxM ?? "–"} m</strong></div>
+        <div><span>${en ? "Max gusts (48h)" : "Raffiche max"}</span><strong>${quotaLive.rafficheMax48Kmh} km/h</strong></div>
+        <div><span>${en ? "Snow (24/48h)" : "Neve 24/48h"}</span><strong>${quotaLive.neve24hCm} / ${quotaLive.neve48hCm} cm</strong></div>
+      </div>
+      <table class="quota-tab">
+        <thead><tr><th>${en ? "Time" : "Ora"}</th><th>0°C</th><th>${en ? "Wind/Gusts" : "Vento/Raff."}</th><th>${en ? "Snow" : "Neve"}</th></tr></thead>
+        <tbody>${righe}</tbody>
+      </table>
+      <div class="aria-fonte">Open-Meteo Forecast · 2.060 m</div>
+    `;
   }
 
   function disegnaAria() {
@@ -1158,7 +1537,7 @@ async function avvia() {
 
   async function caricaDatiLive() {
     const uPiana = `https://api.open-meteo.com/v1/forecast?latitude=${CENTRO_CAMPO_FELICE.lat}&longitude=${CENTRO_CAMPO_FELICE.lon}&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m,snow_depth&daily=sunrise,sunset&timezone=Europe%2FRome&forecast_days=1`;
-    const uQuota = `https://api.open-meteo.com/v1/forecast?latitude=${MONTE_ROTONDO.lat}&longitude=${MONTE_ROTONDO.lon}&elevation=${MONTE_ROTONDO.quotaM}&current=temperature_2m,wind_speed_10m,snow_depth&timezone=Europe%2FRome&forecast_days=1`;
+    const uQuota = `https://api.open-meteo.com/v1/forecast?latitude=${MONTE_ROTONDO.lat}&longitude=${MONTE_ROTONDO.lon}&elevation=${MONTE_ROTONDO.quotaM}&current=temperature_2m,wind_speed_10m,snow_depth&hourly=freezing_level_height,wind_speed_10m,wind_gusts_10m,wind_direction_10m,snowfall&timezone=Europe%2FRome&forecast_days=2`;
     const uAria = urlAria(CENTRO_CAMPO_FELICE.lat, CENTRO_CAMPO_FELICE.lon);
 
     const jobs = [
@@ -1169,9 +1548,12 @@ async function avvia() {
     if (WORKER_API) {
       jobs.push(fetch(WORKER_API + "/api/neve").then((r) => r.ok ? r.json() : null).catch(() => null));
       jobs.push(fetch(WORKER_API + "/api/impianti").then((r) => r.ok ? r.json() : null).catch(() => null));
+      jobs.push(fetch(WORKER_API + "/api/valanghe").then((r) => r.ok ? r.json() : null).catch(() => null));
     }
 
-    const [piana, quota, aria, satNeve, imp] = await Promise.all(jobs);
+    const [piana, quota, aria, satNeve, imp, valanghe] = await Promise.all(jobs);
+    if (quota?.hourly) quotaLive = riepilogoQuota(quota.hourly);
+    if (valanghe && typeof valanghe.disponibile === "boolean") valangheLive = valanghe;
     if (piana?.daily?.sunrise?.[0] && piana?.daily?.sunset?.[0]) {
       soleLive = { alba: piana.daily.sunrise[0], tramonto: piana.daily.sunset[0] };
       aggiornaLuceEOrario();
@@ -1277,6 +1659,8 @@ async function avvia() {
   centraMappa();
   aggiornaLuceEOrario();
   setInterval(aggiornaLuceEOrario, 1000);
+  disegnaValanghe();
+  aggiornaPannelloTimbri();
   caricaDatiLive();
   setInterval(caricaDatiLive, 15 * 60 * 1000);
 }
