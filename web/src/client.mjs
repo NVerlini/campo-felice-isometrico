@@ -12,6 +12,7 @@ import { creaGestorePuntatori, zoomAdatto, limitaCentro, daAt, livelloPin, luogo
 import { faseLuce, orariSole, oraEsattaRoma, CENTRO_CAMPO_FELICE } from "./sole.mjs";
 import { creaAnimazioneImpianti } from "./impianti-animazione.mjs";
 import { baseTilePerStagione, scegliStagioneMappa, testoFonteSentinel2 } from "./neve.mjs";
+import { urlAria, leggiAria, riepilogoAria } from "./aria.mjs";
 
 const MONTE_ROTONDO = { lat: 42.1983263, lon: 13.482705, quotaM: 2060 };
 const DEFAULT_WORKER_API = "https://campo-felice-isometrico-mcp.nicolaverlini.workers.dev";
@@ -200,6 +201,9 @@ async function avvia() {
   let impiantiLive = null;
   let neveSatLive = null;
   let climaCaricato = false;
+  let climaDati = null;
+  let soleLive = null;
+  let ariaLive = null;
 
   // Stato manto nevoso della mappa (automatico da satellite / piste / Open-Meteo; param URL solo per test/preview)
   const params = new URLSearchParams(window.location.search);
@@ -531,6 +535,16 @@ async function avvia() {
     document.getElementById("scheda-cat").textContent = lingua === "en" ? l.categoriaEn : l.categoria;
     document.getElementById("scheda-nome").textContent = lingua === "en" ? l.nomeEn : l.nome;
     document.getElementById("scheda-quota").textContent = l.quotaM.toLocaleString("it-IT") + " " + t.quotaSlm;
+    const orariEl = document.getElementById("scheda-orari");
+    if (orariEl) {
+      const orario = l.orari || (l.gruppo === "stazione" ? impiantiLive?.orarioImpianti : null);
+      if (orario) {
+        orariEl.textContent = (lingua === "en" ? "Lifts hours: " : "Orario impianti: ") + orario;
+        orariEl.hidden = false;
+      } else {
+        orariEl.hidden = true;
+      }
+    }
     document.getElementById("scheda-desc").textContent = lingua === "en" ? l.descrizioneEn : l.descrizione;
     document.getElementById("scheda-coord").textContent = l.lat.toFixed(4) + "° N, " + l.lon.toFixed(4) + "° E";
     const osmEl = document.getElementById("scheda-osm");
@@ -741,6 +755,7 @@ async function avvia() {
   function aggiornaBoxImpianti() {
     const it = lingua === "it";
     const statoEl = document.getElementById("meteo-impianti-stato");
+    const orarioEl = document.getElementById("meteo-impianti-orario");
     const pillEl = document.getElementById("meteo-imp-pill");
     const guidaBox = document.getElementById("guida-impianti-box");
 
@@ -754,9 +769,21 @@ async function avvia() {
       pillEl.textContent = (it ? "Impianti " : "Lifts ") + impTxt;
       pillEl.classList.toggle("chiuso", !aperta);
       pillEl.hidden = false;
+      if (orarioEl) {
+        if (impiantiLive.orarioImpianti) {
+          orarioEl.textContent = (it ? "Orario impianti: " : "Lifts hours: ") + impiantiLive.orarioImpianti;
+          orarioEl.hidden = false;
+        } else {
+          orarioEl.hidden = true;
+        }
+      }
+      const rigaOrarioGuida = impiantiLive.orarioImpianti
+        ? `<p style="margin-top:4px"><strong>${it ? "Orario impianti:" : "Lifts hours:"}</strong> ${impiantiLive.orarioImpianti}</p>`
+        : "";
       guidaBox.innerHTML = `
         <h3>${it ? "Stato impianti e piste live" : "Live lifts & slopes"}</h3>
         <p>${statoEl.textContent}</p>
+        ${rigaOrarioGuida}
         <p style="margin-top:6px"><a href="https://www.campofelice.it/ita/impianti.php" target="_blank" rel="noopener noreferrer">${it ? "Dettaglio ufficiale su campofelice.it ↗" : "Official details on campofelice.it ↗"}</a></p>
       `;
     } else {
@@ -764,6 +791,7 @@ async function avvia() {
         ? "Consulta il bollettino ufficiale aggiornato su campofelice.it."
         : "Check the live official bulletin on campofelice.it.";
       pillEl.hidden = true;
+      if (orarioEl) orarioEl.hidden = true;
       guidaBox.innerHTML = `
         <h3>${it ? "Comprensorio sciistico Campo Felice" : "Campo Felice Ski Resort"}</h3>
         <p>${it ? "15 impianti di risalita e 44 tracciati piste mappati su OpenStreetMap tra i 1.420 m di Brecciara e i 2.060 m di Monte Rotondo." : "15 ski lifts and 44 mapped slopes on OpenStreetMap from Brecciara (1,420 m) to Monte Rotondo (2,060 m)."}</p>
@@ -882,6 +910,8 @@ async function avvia() {
     aggiornaListaRicerca();
     aggiornaLuceEOrario();
     aggiornaTestoMeteo();
+    disegnaAria();
+    disegnaClima();
   }
 
   document.getElementById("btn-lingua").addEventListener("click", () => {
@@ -984,7 +1014,7 @@ async function avvia() {
     const ms = Date.now();
     const t = TESTI[lingua];
     document.getElementById("orologio-roma").textContent = oraEsattaRoma(ms);
-    const info = faseLuce(ms, null);
+    const info = faseLuce(ms, soleLive);
     if (appEl.dataset.luce !== info.fase) appEl.dataset.luce = info.fase;
     if (document.documentElement.dataset.luce !== info.fase) {
       document.documentElement.dataset.luce = info.fase;
@@ -994,7 +1024,9 @@ async function avvia() {
     const coloreTema = COLORE_TEMA[info.fase] || COLORE_TEMA.giorno;
     if (temaEl && temaEl.getAttribute("content") !== coloreTema) temaEl.setAttribute("content", coloreTema);
     document.getElementById("meteo-fase").textContent = t.fasi[info.fase] || info.fase;
-    document.getElementById("meteo-sole-breve").textContent = `☀ ${info.alba || "--:--"} · ☾ ${info.tramonto || "--:--"}`;
+    const lblAlba = lingua === "en" ? "Sunrise" : "Alba";
+    const lblTram = lingua === "en" ? "Sunset" : "Tramonto";
+    document.getElementById("meteo-sole-breve").textContent = `${lblAlba} ${info.alba || "--:--"} · ${lblTram} ${info.tramonto || "--:--"}`;
   }
 
   function aggiornaTestoMeteo() {
@@ -1018,7 +1050,7 @@ async function avvia() {
         document.getElementById("meteo-quota-temp").textContent = qt;
         document.getElementById("meteo-quota-vento").textContent = qv;
       }
-      document.getElementById("meteo-aria").textContent = descriviAqi(aria?.european_aqi, lingua);
+      disegnaAria();
     }
 
     const satEl = document.getElementById("meteo-neve-sat");
@@ -1041,10 +1073,93 @@ async function avvia() {
     }
   }
 
+  function disegnaAria() {
+    const box = document.getElementById("aria-details");
+    const testa = document.getElementById("aria-summary");
+    const corpo = document.getElementById("aria-corpo");
+    if (!box || !testa || !corpo) return;
+    const r = riepilogoAria(ariaLive, lingua);
+    if (!r) { box.hidden = true; return; }
+    box.hidden = false;
+    testa.setAttribute("aria-label", r.descrizione);
+    testa.replaceChildren();
+    const tit = document.createElement("span");
+    tit.className = "aria-titolo";
+    tit.textContent = r.titolo;
+    testa.appendChild(tit);
+    const pill = document.createElement("span");
+    if (r.classe) {
+      pill.className = "aria-pill aria-" + r.classe;
+      const punto = document.createElement("span");
+      punto.className = "aria-punto";
+      punto.setAttribute("aria-hidden", "true");
+      pill.append(punto, r.etichetta + " · " + r.eaqi);
+    } else {
+      pill.className = "aria-pill aria-nd";
+      pill.textContent = lingua === "en" ? "Details" : "Dettagli";
+    }
+    const freccia = document.createElement("span");
+    freccia.className = "aria-freccia";
+    freccia.setAttribute("aria-hidden", "true");
+    testa.append(pill, freccia);
+
+    corpo.replaceChildren();
+    if (r.valori.length) {
+      const val = document.createElement("div");
+      val.className = "aria-valori";
+      for (const [nome, testo] of r.valori) {
+        const sp = document.createElement("span");
+        const b = document.createElement("b");
+        b.textContent = nome;
+        sp.append(b, " " + testo);
+        val.appendChild(sp);
+      }
+      corpo.appendChild(val);
+    }
+    if (r.uv) {
+      const el = document.createElement("div");
+      el.className = "aria-extra";
+      const b = document.createElement("b");
+      b.textContent = lingua === "en" ? "UV index" : "Indice UV";
+      el.append(b, r.uv.testo);
+      corpo.appendChild(el);
+    }
+    if (r.pollini) {
+      const el = document.createElement("div");
+      el.className = "aria-extra";
+      const b = document.createElement("b");
+      b.textContent = lingua === "en" ? "Pollen" : "Pollini";
+      el.append(b, r.pollini.testo);
+      corpo.appendChild(el);
+    }
+    const fonte = document.createElement("div");
+    fonte.className = "aria-fonte";
+    fonte.textContent = (r.valori.length ? r.unita + " · " : "") + r.fonte;
+    corpo.appendChild(fonte);
+  }
+
+  function disegnaClima() {
+    if (!climaDati) return;
+    const box = document.getElementById("clima-contenuto");
+    if (!box) return;
+    const it = lingua === "it";
+    const fmt = (v) => (typeof v === "number" ? (it ? v.toFixed(1).replace(".", ",") : v.toFixed(1)) + "°" : "–");
+    const r = climaDati.riepilogoAnnuale;
+    const rows = climaDati.mesi.map((m) => {
+      const nomeMese = m.meseNum ? TESTI[lingua].mesi[m.meseNum - 1] : m.mese;
+      return `<tr><td>${nomeMese}</td><td>${fmt(m.tempMinC)} / ${fmt(m.tempMaxC)}</td><td>${m.pioggiaMm} mm</td><td>${m.neveCm ?? 0} cm</td></tr>`;
+    }).join("");
+    box.innerHTML = `
+      <p class="clima-riep">${it ? "Media annua" : "Annual mean"}: <strong>${fmt(r.tempMediaC)}</strong> · ${it ? "Pioggia" : "Rain"}: <strong>${r.pioggiaTotaleMm} mm</strong> · ${it ? "Neve" : "Snow"}: <strong>${r.neveTotaleCm ?? 0} cm</strong></p>
+      <table class="clima-tab"><thead><tr><th>${it ? "Mese" : "Month"}</th><th>Min/Max</th><th>${it ? "Pioggia" : "Rain"}</th><th>${it ? "Neve" : "Snow"}</th></tr></thead><tbody>${rows}</tbody></table>
+      <p class="aria-fonte" style="margin-top:6px">Open-Meteo · ERA5 (CC BY 4.0)</p>
+    `;
+  }
+
   async function caricaDatiLive() {
-    const uPiana = `https://api.open-meteo.com/v1/forecast?latitude=${CENTRO_CAMPO_FELICE.lat}&longitude=${CENTRO_CAMPO_FELICE.lon}&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m,snow_depth&timezone=Europe%2FRome&forecast_days=1`;
+    const uPiana = `https://api.open-meteo.com/v1/forecast?latitude=${CENTRO_CAMPO_FELICE.lat}&longitude=${CENTRO_CAMPO_FELICE.lon}&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m,snow_depth&daily=sunrise,sunset&timezone=Europe%2FRome&forecast_days=1`;
     const uQuota = `https://api.open-meteo.com/v1/forecast?latitude=${MONTE_ROTONDO.lat}&longitude=${MONTE_ROTONDO.lon}&elevation=${MONTE_ROTONDO.quotaM}&current=temperature_2m,wind_speed_10m,snow_depth&timezone=Europe%2FRome&forecast_days=1`;
-    const uAria = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${CENTRO_CAMPO_FELICE.lat}&longitude=${CENTRO_CAMPO_FELICE.lon}&current=european_aqi&timezone=Europe%2FRome`;
+    const uAria = urlAria(CENTRO_CAMPO_FELICE.lat, CENTRO_CAMPO_FELICE.lon);
 
     const jobs = [
       fetch(uPiana).then((r) => r.ok ? r.json() : null).catch(() => null),
@@ -1057,6 +1172,11 @@ async function avvia() {
     }
 
     const [piana, quota, aria, satNeve, imp] = await Promise.all(jobs);
+    if (piana?.daily?.sunrise?.[0] && piana?.daily?.sunset?.[0]) {
+      soleLive = { alba: piana.daily.sunrise[0], tramonto: piana.daily.sunset[0] };
+      aggiornaLuceEOrario();
+    }
+    ariaLive = leggiAria(aria, "Campo Felice");
     if (piana?.current) {
       meteoLive = { piana: piana.current, quota: quota?.current || null, aria: aria?.current || null };
     }
@@ -1070,6 +1190,8 @@ async function avvia() {
     aggiornaStagioneMappa();
     aggiornaBoxImpianti();
     aggiornaTestoMeteo();
+    disegnaAria();
+    if (selezionato) apriScheda(selezionato, false);
   }
 
   // Lazy load Clima 12 mesi (ERA5) quando l'utente apre il <details>

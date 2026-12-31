@@ -45,6 +45,10 @@ export function parseImpiantiHtml(html) {
   const impMatch = testo.match(/Impianti\s+aperti\s*:\s*(\d+)\s*\/\s*(\d+)/i);
   const pisMatch = testo.match(/Piste\s+aperte\s*:\s*(\d+)\s*\/\s*(\d+)/i);
   const neveMatch = testo.match(/Neve\s*\(min\/max\)\s*:\s*(\d+)\s*\/\s*(\d+)\s*cm/i);
+  const clockBlock = html.match(/fa-clock-o[\s\S]{0,220}?(\d{1,2}[:.]\d{2})\s*(?:<[^>]*>\s*)*[\u2013\u2014\-–—]\s*(?:<[^>]*>\s*)*(\d{1,2}[:.]\d{2})/i);
+  const orarioImpianti = clockBlock
+    ? clockBlock[1].replace(".", ":") + " – " + clockBlock[2].replace(".", ":")
+    : null;
 
   const impianti = [];
   const rowRe = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
@@ -90,6 +94,7 @@ export function parseImpiantiHtml(html) {
     pisteTotali: pisMatch ? Number(pisMatch[2]) : null,
     neveMinCm: neveMatch ? Number(neveMatch[1]) : null,
     neveMaxCm: neveMatch ? Number(neveMatch[2]) : null,
+    orarioImpianti,
     impianti,
   };
 }

@@ -77,7 +77,7 @@
           <span class="meteo-riga-2">
             <time id="orologio-roma" title="Ora esatta Europe/Rome">--:--:--</time>
             <span class="sep">·</span>
-            <span id="meteo-sole-breve">☀ --:-- · ☾ --:--</span>
+            <span id="meteo-sole-breve">Alba --:-- · Tramonto --:--</span>
           </span>
         </span>
         <span class="meteo-freccia" aria-hidden="true">▾</span>
@@ -91,14 +91,19 @@
             <div><span class="etichetta" data-i18n="vento">Vento piana</span><strong id="meteo-vento">-- km/h</strong></div>
             <div><span class="etichetta" data-i18n="quotaAlta">Monte Rotondo</span><strong id="meteo-quota-temp">--°C</strong></div>
             <div><span class="etichetta" data-i18n="ventoQuota">Vento quota</span><strong id="meteo-quota-vento">-- km/h</strong></div>
-            <div><span class="etichetta" data-i18n="aria">Qualità aria</span><strong id="meteo-aria">--</strong></div>
             <div><span class="etichetta" data-i18n="luce">Luce</span><strong id="meteo-fase">Giorno</strong></div>
           </div>
         </div>
 
+        <details id="aria-details" class="meteo-sez aria-live" hidden>
+          <summary id="aria-summary" class="aria-testa"></summary>
+          <div id="aria-corpo" class="aria-corpo"></div>
+        </details>
+
         <div class="meteo-sez">
           <h3 data-i18n="impiantiLiveTitolo">Impianti e piste</h3>
           <p id="meteo-impianti-stato" class="meteo-linea">Bollettino ufficiale su campofelice.it</p>
+          <p id="meteo-impianti-orario" class="meteo-linea meteo-orario" hidden></p>
           <div class="meteo-link-riga">
             <a href="https://www.campofelice.it/ita/impianti.php" target="_blank" rel="noopener noreferrer" data-i18n="apriBollettino">Bollettino impianti ↗</a>
             <a href="https://www.campofelice.it/ita/webcam.html" target="_blank" rel="noopener noreferrer" data-i18n="apriWebcamSito">Webcam ufficiali ↗</a>
@@ -118,7 +123,7 @@
           </div>
         </details>
 
-        <p class="meteo-fonte">Open-Meteo · NASA GIBS · Sentinel-2 · Campo Felice Srl · Europe/Rome</p>
+        <p class="meteo-fonte">Open-Meteo · CAMS · ERA5 · Sentinel-2 · Campo Felice Srl · Europe/Rome</p>
       </div>
     </aside>
 
@@ -209,6 +214,7 @@
         <button id="scheda-chiudi" type="button" class="btn-icona" aria-label="Chiudi scheda">×</button>
       </div>
       <p id="scheda-quota" class="scheda-meta"></p>
+      <p id="scheda-orari" class="scheda-orari" hidden></p>
       <img id="scheda-logo" class="scheda-logo" alt="" hidden>
       <p id="scheda-desc" class="scheda-desc"></p>
       <div id="scheda-link" class="scheda-link" hidden></div>
