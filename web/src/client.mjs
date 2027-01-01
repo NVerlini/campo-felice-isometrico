@@ -134,6 +134,12 @@ const TESTI = {
     accessoRoma: "From Rome / L'Aquila: A24 motorway exit Tornimparte, then SR 696 to the Campo Felice plateau.",
     accessoRocca: "From Rocca di Cambio / Altopiano delle Rocche: SR 696 through the Serralunga Tunnel.",
     accessoParcheggi: "Public parking (OSM): main lots at the Campo Felice lift base (1,535 m) and Piazzale Brecciara (1,420 m).",
+    busTitolo: "Public transport & buses",
+    busTua: "TUA Abruzzo: regional buses from L'Aquila and Avezzano to the Altopiano delle Rocche (Rocca di Cambio, Rocca di Mezzo) and Lucoli.",
+    busNota: "From the stops in the nearby villages, continue along the SR 696 to reach the Campo Felice plain.",
+    busFermateTitolo: "Nearby stops mapped on OpenStreetMap:",
+    busLinkTua: "TUA Abruzzo lines & timetables ↗",
+    busLinkTuaHome: "TUA Abruzzo website ↗",
     sicurezzaTitolo: "Mountain safety",
     sicNue: "European Emergency Number (also dispatches CNSAS Abruzzo Mountain Rescue)",
     sicValanghe: "Snow & avalanche bulletin",
@@ -1214,6 +1220,14 @@ async function avvia() {
     disegnaQuota();
     disegnaAria();
     disegnaClima();
+    aggiornaPannelloTimbri();
+    const btnTimbri = document.getElementById("btn-timbri");
+    if (btnTimbri) {
+      const en = lingua === "en";
+      btnTimbri.setAttribute("aria-label", en ? "Summer stamps" : "Timbri estivi");
+      btnTimbri.title = en ? "Summer stamps · Campo Felice" : "Timbri estivi · Campo Felice";
+    }
+    timbriEl?.setAttribute("aria-label", lingua === "en" ? "Campo Felice summer stamps" : "Timbri estivi Campo Felice");
   }
 
   document.getElementById("btn-lingua").addEventListener("click", () => {
@@ -1573,6 +1587,8 @@ async function avvia() {
     aggiornaBoxImpianti();
     aggiornaTestoMeteo();
     disegnaAria();
+    disegnaValanghe();
+    disegnaQuota();
     if (selezionato) apriScheda(selezionato, false);
   }
 
