@@ -20,11 +20,116 @@ export function normalizzaNomeImpianto(nome) {
     .replace(/[^a-z0-9]/g, "");
 }
 
-export function statoApertura(linee, live) {
+export function parseOrarioImpianti(orarioStr) {
+  if (typeof orarioStr !== "string") return null;
+  const m = orarioStr.match(/(\d{1,2})[:.](\d{2})\s*(?:[\u2013\u2014\-–—]|alle)\s*(\d{1,2})[:.](\d{2})/i);
+  if (!m) return null;
+  const h1 = Number(m[1]), m1 = Number(m[2]), h2 = Number(m[3]), m2 = Number(m[4]);
+  if (h1 < 0 || h1 > 23 || h2 < 0 || h2 > 23 || m1 < 0 || m1 > 59 || m2 < 0 || m2 > 59) return null;
+  const aperturaMin = h1 * 60 + m1;
+  const chiusuraMin = h2 * 60 + m2;
+  if (chiusuraMin <= aperturaMin) return null;
+  const pad = (n) => String(n).padStart(2, "0");
+  return {
+    aperturaMin,
+    chiusuraMin,
+    aperturaStr: `${pad(h1)}:${pad(m1)}`,
+    chiusuraStr: `${pad(h2)}:${pad(m2)}`,
+  };
+}
+
+export function minutiRoma(nowMs = Date.now()) {
+  const d = new Date(nowMs);
+  if (Number.isNaN(d.getTime())) return null;
+  const parti = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Rome",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(d);
+  const h = Number(parti.find((p) => p.type === "hour")?.value);
+  const m = Number(parti.find((p) => p.type === "minute")?.value);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return null;
+  return h * 60 + m;
+}
+
+export function inOrarioApertura(orarioStr, nowMs = Date.now()) {
+  const o = parseOrarioImpianti(orarioStr);
+  if (!o) return false;
+  const min = minutiRoma(nowMs);
+  if (min == null) return false;
+  return min >= o.aperturaMin && min < o.chiusuraMin;
+}
+
+export function impiantoInMovimento(impiantoLive, orarioGenerale, nowMs = Date.now()) {
+  if (!impiantoLive || impiantoLive.aperto !== true) return false;
+  const orario = impiantoLive.orario || impiantoLive.orarioImpianti || orarioGenerale || null;
+  return inOrarioApertura(orario, nowMs);
+}
+
+export function statoImpiantiOra(live, nowMs = Date.now(), lingua = "it") {
+  const it = lingua !== "en";
+  if (!live || typeof live !== "object") {
+    return {
+      attiviOra: false,
+      fuoriOrario: false,
+      inOrario: false,
+      orario: null,
+      etichettaStato: it ? "Stato non disponibile" : "Status unavailable",
+      pillTesto: null,
+    };
+  }
+  const orario = parseOrarioImpianti(live.orarioImpianti);
+  const bollettinoAperto = Boolean(live.stazioneAperta);
+  const inOrario = Boolean(orario && inOrarioApertura(live.orarioImpianti, nowMs));
+  if (bollettinoAperto && inOrario) {
+    return {
+      attiviOra: true,
+      fuoriOrario: false,
+      inOrario: true,
+      orario,
+      etichettaStato: it ? "Stazione aperta" : "Resort open",
+      pillTesto: null,
+    };
+  }
+  if (bollettinoAperto && orario && !inOrario) {
+    return {
+      attiviOra: false,
+      fuoriOrario: true,
+      inOrario: false,
+      orario,
+      etichettaStato: it
+        ? `Chiuso ora · apre alle ${orario.aperturaStr}`
+        : `Closed now · opens ${orario.aperturaStr}`,
+      pillTesto: it ? "Chiuso ora" : "Closed now",
+    };
+  }
+  if (bollettinoAperto && !orario) {
+    return {
+      attiviOra: false,
+      fuoriOrario: false,
+      inOrario: false,
+      orario: null,
+      etichettaStato: it ? "Orario non disponibile" : "Hours unavailable",
+      pillTesto: it ? "Orario n.d." : "Hours n/a",
+    };
+  }
+  return {
+    attiviOra: false,
+    fuoriOrario: false,
+    inOrario: false,
+    orario,
+    etichettaStato: it ? "Stazione chiusa" : "Resort closed",
+    pillTesto: null,
+  };
+}
+
+export function statoApertura(linee, live, nowMs = Date.now()) {
   const stato = new Map();
   const lista = live && Array.isArray(live.impianti) ? live.impianti : [];
+  const orarioGenerale = live?.orarioImpianti || null;
   for (const l of linee) {
-    let aperto = false;
+    let attivo = false;
     if (l.sigla && lista.length) {
       let u = lista.find((x) => x.sigla === l.sigla);
       if (!u && l.nome) {
@@ -32,9 +137,9 @@ export function statoApertura(linee, live) {
         const cand = lista.filter((x) => normalizzaNomeImpianto(x.nome) === k && (!x.tipo || x.tipo === l.tipo));
         if (cand.length === 1) u = cand[0];
       }
-      aperto = Boolean(u && u.aperto === true);
+      attivo = impiantoInMovimento(u, orarioGenerale, nowMs);
     }
-    stato.set(l.id, aperto);
+    stato.set(l.id, attivo);
   }
   return stato;
 }
@@ -122,6 +227,7 @@ export function creaAnimazioneImpianti({ canvas, mappaEl, linee, nativo }) {
     stazioni: l.stazioni || null,
   }));
   let apertura = new Map(linee.map((l) => [l.id, false]));
+  let ultimoLive = null;
   let mappaInnevata = mappaEl.dataset?.stagione === "neve";
   const motoRidotto = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
   let vista = { cx: 0, cy: 0, zoom: nativo };
@@ -444,14 +550,14 @@ export function creaAnimazioneImpianti({ canvas, mappaEl, linee, nativo }) {
         disegnaPolilineaOffset(ptsCavo, -P.semiScartamento - 0.35, colRiflesso, Math.max(0.35, P.spessoreFune * 0.35));
       }
 
-      // 5. Veicoli in movimento SOLO sugli impianti aperti (nascosti da lontanissimo in panoramica per massima pulizia)
-      if (!aperto || s < 0.16) continue;
+      // 5. Veicoli: visibili ma immobili quando l'impianto è chiuso o fuori orario; in movimento solo se aperto e in orario
+      if (s < 0.16) continue;
       const L = l.percorso.lunghezza;
       const LT = l.percorsoTerra.lunghezza;
       if (!(L > 0)) continue;
       const passo = PASSO_ART_PX[l.tipo] || 40;
       const v = VELOCITA_ART_PX_S[l.tipo] || 3;
-      const spost = ((tempoAnimMs / 1000) * v) % passo;
+      const spost = aperto ? (((tempoAnimMs / 1000) * v) % passo) : 0;
       const accento = ACCENTO_SEGGIOLA[l.sigla] || "#1b496e";
 
       for (let d0 = spost; d0 < L; d0 += passo) {
@@ -539,9 +645,15 @@ export function creaAnimazioneImpianti({ canvas, mappaEl, linee, nativo }) {
     }
   }
 
+  function rivalutaOrario(nowMs = Date.now()) {
+    apertura = statoApertura(linee, ultimoLive, nowMs);
+    aggiorna();
+  }
+
   document.addEventListener("visibilitychange", aggiorna);
   motoRidotto?.addEventListener?.("change", aggiorna);
   window.addEventListener("resize", () => disegna());
+  setInterval(() => rivalutaOrario(), 30_000);
 
   return {
     impostaVista(v) {
@@ -553,9 +665,13 @@ export function creaAnimazioneImpianti({ canvas, mappaEl, linee, nativo }) {
       ridimensiona();
       disegna();
     },
-    impostaLive(live) {
-      apertura = statoApertura(linee, live);
+    impostaLive(live, nowMs = Date.now()) {
+      ultimoLive = live;
+      apertura = statoApertura(linee, live, nowMs);
       aggiorna();
+    },
+    aggiornaOrario(nowMs = Date.now()) {
+      rivalutaOrario(nowMs);
     },
     impostaNeve(innevata) {
       mappaInnevata = Boolean(innevata);

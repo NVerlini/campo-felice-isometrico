@@ -10,7 +10,7 @@
  */
 import { creaGestorePuntatori, zoomAdatto, limitaCentro, daAt, livelloPin, luogoPrincipale } from "./contenuti.mjs";
 import { faseLuce, orariSole, oraEsattaRoma, CENTRO_CAMPO_FELICE } from "./sole.mjs";
-import { creaAnimazioneImpianti } from "./impianti-animazione.mjs";
+import { creaAnimazioneImpianti, statoImpiantiOra } from "./impianti-animazione.mjs";
 import { baseTilePerStagione, scegliStagioneMappa, testoFonteSentinel2 } from "./neve.mjs";
 import { urlAria, leggiAria, riepilogoAria } from "./aria.mjs";
 import { testoNeveNaturale } from "./neve.mjs";
@@ -829,7 +829,9 @@ async function avvia() {
     if (orariEl) {
       const orario = l.orari || (l.gruppo === "stazione" ? impiantiLive?.orarioImpianti : null);
       if (orario) {
-        orariEl.textContent = (lingua === "en" ? "Lifts hours: " : "Orario impianti: ") + orario;
+        const oraImp = l.gruppo === "stazione" && impiantiLive ? statoImpiantiOra(impiantiLive, Date.now(), lingua) : null;
+        const suffisso = oraImp?.fuoriOrario ? " · " + oraImp.etichettaStato : "";
+        orariEl.textContent = (lingua === "en" ? "Lifts hours: " : "Orario impianti: ") + orario + suffisso;
         orariEl.hidden = false;
       } else {
         orariEl.hidden = true;
@@ -1057,7 +1059,7 @@ async function avvia() {
     }
   }
 
-  function aggiornaBoxImpianti() {
+  function aggiornaBoxImpianti(nowMs = Date.now()) {
     const it = lingua === "it";
     const statoEl = document.getElementById("meteo-impianti-stato");
     const orarioEl = document.getElementById("meteo-impianti-orario");
@@ -1065,14 +1067,14 @@ async function avvia() {
     const guidaBox = document.getElementById("guida-impianti-box");
 
     if (impiantiLive) {
-      const aperta = impiantiLive.stazioneAperta;
+      const oraImp = statoImpiantiOra(impiantiLive, nowMs, lingua);
       const impTxt = `${impiantiLive.impiantiAperti}/${impiantiLive.impiantiTotali}`;
       const pisTxt = impiantiLive.pisteTotali ? `${impiantiLive.pisteAperte}/${impiantiLive.pisteTotali}` : "--";
       statoEl.textContent = it
-        ? `Stazione ${aperta ? "aperta" : "chiusa"} · Impianti ${impTxt} · Piste ${pisTxt}`
-        : `Resort ${aperta ? "open" : "closed"} · Lifts ${impTxt} · Slopes ${pisTxt}`;
-      pillEl.textContent = (it ? "Impianti " : "Lifts ") + impTxt;
-      pillEl.classList.toggle("chiuso", !aperta);
+        ? `${oraImp.etichettaStato} · Impianti ${impTxt} · Piste ${pisTxt}`
+        : `${oraImp.etichettaStato} · Lifts ${impTxt} · Slopes ${pisTxt}`;
+      pillEl.textContent = oraImp.pillTesto || ((it ? "Impianti " : "Lifts ") + impTxt);
+      pillEl.classList.toggle("chiuso", !oraImp.attiviOra);
       pillEl.hidden = false;
       if (orarioEl) {
         if (impiantiLive.orarioImpianti) {
@@ -1326,8 +1328,18 @@ async function avvia() {
   });
 
   // Luce giorno/alba/tramonto/notte e orologio Europe/Rome
+  let ultimoMinutoImpianti = -1;
   function aggiornaLuceEOrario() {
     const ms = Date.now();
+    const minCorrente = Math.floor(ms / 60_000);
+    if (minCorrente !== ultimoMinutoImpianti) {
+      ultimoMinutoImpianti = minCorrente;
+      animazioneImpianti?.aggiornaOrario(ms);
+      if (impiantiLive) {
+        aggiornaBoxImpianti(ms);
+        if (selezionato && selezionato.gruppo === "stazione") apriScheda(selezionato, false);
+      }
+    }
     const t = TESTI[lingua];
     document.getElementById("orologio-roma").textContent = oraEsattaRoma(ms);
     const info = faseLuce(ms, soleLive);
