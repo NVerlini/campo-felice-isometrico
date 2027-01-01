@@ -95,6 +95,13 @@
           </div>
         </div>
 
+        <details id="quota-details" class="meteo-sez quota-live" hidden>
+          <summary id="quota-summary" class="aria-testa"></summary>
+          <div id="quota-corpo" class="quota-corpo"></div>
+        </details>
+
+        <div id="valanghe-box" class="meteo-sez valanghe-box"></div>
+
         <details id="aria-details" class="meteo-sez aria-live" hidden>
           <summary id="aria-summary" class="aria-testa"></summary>
           <div id="aria-corpo" class="aria-corpo"></div>
@@ -133,6 +140,7 @@
       <button id="zoom-out" type="button" class="btn-mappa" aria-label="Allontana (Zoom out)">−</button>
       <button id="centra" type="button" class="btn-mappa" aria-label="Ricentra mappa" title="Ricentra"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
       <button id="btn-webcam" type="button" class="btn-mappa btn-mappa-cam" aria-expanded="false" aria-controls="guida" aria-label="Webcam live" title="Webcam ufficiali"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>
+      <button id="btn-timbri" type="button" class="btn-mappa btn-mappa-timbri" aria-expanded="false" aria-controls="timbri" aria-label="Timbri estivi" title="Timbri estivi · Campo Felice"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8 14l2.8-4.5L13 13l1.5-2 2.5 3Z"/></svg><span id="btn-timbri-count" class="btn-timbri-count">0/10</span></button>
       <button id="btn-guida" type="button" class="btn-mappa" aria-expanded="false" aria-controls="guida" aria-label="Guida e informazioni" title="Guida, sentieri e legenda">i</button>
     </nav>
 
@@ -193,6 +201,22 @@
               <li data-i18n="accessoParcheggi"><strong>Parcheggi pubblici (OSM):</strong> piazzali principali alla base impianti di Campo Felice (1.535 m) e al Piazzale Brecciara (1.420 m).</li>
             </ul>
           </div>
+          <div class="info-box">
+            <h3 data-i18n="busTitolo">Autobus e trasporto pubblico</h3>
+            <ul class="info-lista">
+              <li data-i18n="busTua"><strong>TUA Abruzzo:</strong> collegamenti extraurbani regionali da L'Aquila e Avezzano verso l'Altopiano delle Rocche (Rocca di Cambio, Rocca di Mezzo) e Lucoli.</li>
+              <li data-i18n="busNota">Per raggiungere la piana di Campo Felice dalle fermate dei paesi vicini si prosegue lungo la SR 696.</li>
+            </ul>
+            <p class="bus-sub" data-i18n="busFermateTitolo">Fermate vicine mappate su OpenStreetMap:</p>
+            <div class="bus-fermate">
+              <span class="bus-stop-tag">Rocca di Mezzo</span>
+              <span class="bus-stop-tag">Fonteavignone</span>
+            </div>
+            <div class="meteo-link-riga" style="margin-top:8px">
+              <a href="https://www.tuabruzzo.it/linee-extraurbane-e-suburbane/14.html" target="_blank" rel="noopener noreferrer" data-i18n="busLinkTua">Linee e orari TUA Abruzzo ↗</a>
+              <a href="https://www.tuabruzzo.it/" target="_blank" rel="noopener noreferrer" data-i18n="busLinkTuaHome">Portale TUA Abruzzo ↗</a>
+            </div>
+          </div>
           <div class="info-box info-sicurezza">
             <h3 data-i18n="sicurezzaTitolo">Sicurezza in montagna</h3>
             <ul class="info-lista">
@@ -205,6 +229,26 @@
     </aside>
 
     <!-- Scheda luogo selezionato -->
+    <!-- Pannello Timbri estivi · Campo Felice -->
+    <aside id="timbri" class="pannello" hidden aria-label="Timbri estivi Campo Felice">
+      <div class="guida-testa">
+        <h2 id="timbri-titolo">Timbri estivi · Campo Felice</h2>
+        <button id="timbri-chiudi" type="button" class="btn-icona" aria-label="Chiudi timbri">×</button>
+      </div>
+      <div class="timbri-corpo">
+        <div class="timbri-progresso">
+          <div id="timbri-grado" class="timbri-grado"></div>
+          <div class="timbri-barra"><div id="timbri-barra-fill"></div></div>
+          <p id="timbri-spiega" class="timbri-spiega"></p>
+        </div>
+        <div id="timbri-collezione" class="timbri-collezione"></div>
+        <div class="timbri-azioni">
+          <button id="timbri-condividi" type="button" class="btn-azione btn-azione-prim">Condividi progressi</button>
+          <span id="timbri-condividi-esito" class="timbri-esito" aria-live="polite"></span>
+        </div>
+      </div>
+    </aside>
+
     <article id="scheda" class="pannello" hidden aria-live="polite">
       <div class="scheda-testa">
         <div>
@@ -218,6 +262,17 @@
       <img id="scheda-logo" class="scheda-logo" alt="" hidden>
       <p id="scheda-desc" class="scheda-desc"></p>
       <div id="scheda-link" class="scheda-link" hidden></div>
+      <div id="scheda-profilo" class="scheda-profilo" hidden></div>
+      <div id="scheda-timbro" class="scheda-timbro" hidden>
+        <div class="scheda-timbro-top">
+          <span id="scheda-timbro-icona" class="scheda-timbro-icona"></span>
+          <div>
+            <strong id="scheda-timbro-titolo"></strong>
+            <p id="scheda-timbro-esito" class="scheda-timbro-esito"></p>
+          </div>
+        </div>
+        <button id="scheda-timbro-btn" type="button" class="btn-azione btn-azione-prim">Timbra qui (GPS)</button>
+      </div>
       <div class="scheda-piede">
         <span id="scheda-coord" class="coord"></span>
         <a id="scheda-osm" href="#" target="_blank" rel="noopener noreferrer">OpenStreetMap ↗</a>
