@@ -61,8 +61,10 @@ export function inOrarioApertura(orarioStr, nowMs = Date.now()) {
   return min >= o.aperturaMin && min < o.chiusuraMin;
 }
 
-export function impiantoInMovimento(impiantoLive, orarioGenerale, nowMs = Date.now()) {
+export function impiantoInMovimento(impiantoLive, orarioGenerale, nowMs = Date.now(), liveGenerale = null) {
+  if (liveGenerale && (liveGenerale.chiusuraLive === true || liveGenerale.stazioneAperta === false)) return false;
   if (!impiantoLive || impiantoLive.aperto !== true) return false;
+  if (impiantoLive.chiusuraLive === true || impiantoLive.stazioneAperta === false) return false;
   const orario = impiantoLive.orario || impiantoLive.orarioImpianti || orarioGenerale || null;
   return inOrarioApertura(orario, nowMs);
 }
@@ -74,19 +76,35 @@ export function statoImpiantiOra(live, nowMs = Date.now(), lingua = "it") {
       attiviOra: false,
       fuoriOrario: false,
       inOrario: false,
+      chiusuraLive: false,
+      motivoChiusura: null,
       orario: null,
       etichettaStato: it ? "Stato non disponibile" : "Status unavailable",
       pillTesto: null,
     };
   }
   const orario = parseOrarioImpianti(live.orarioImpianti);
-  const bollettinoAperto = Boolean(live.stazioneAperta);
   const inOrario = Boolean(orario && inOrarioApertura(live.orarioImpianti, nowMs));
+  if (live.chiusuraLive === true) {
+    return {
+      attiviOra: false,
+      fuoriOrario: false,
+      inOrario,
+      chiusuraLive: true,
+      motivoChiusura: live.motivoChiusura || live.avvisoLive || null,
+      orario,
+      etichettaStato: it ? "Impianti chiusi oggi" : "Lifts closed today",
+      pillTesto: it ? "Impianti chiusi" : "Lifts closed",
+    };
+  }
+  const bollettinoAperto = Boolean(live.stazioneAperta);
   if (bollettinoAperto && inOrario) {
     return {
       attiviOra: true,
       fuoriOrario: false,
       inOrario: true,
+      chiusuraLive: false,
+      motivoChiusura: null,
       orario,
       etichettaStato: it ? "Stazione aperta" : "Resort open",
       pillTesto: null,
@@ -97,6 +115,8 @@ export function statoImpiantiOra(live, nowMs = Date.now(), lingua = "it") {
       attiviOra: false,
       fuoriOrario: true,
       inOrario: false,
+      chiusuraLive: false,
+      motivoChiusura: null,
       orario,
       etichettaStato: it
         ? `Chiuso ora · apre alle ${orario.aperturaStr}`
@@ -109,6 +129,8 @@ export function statoImpiantiOra(live, nowMs = Date.now(), lingua = "it") {
       attiviOra: false,
       fuoriOrario: false,
       inOrario: false,
+      chiusuraLive: false,
+      motivoChiusura: null,
       orario: null,
       etichettaStato: it ? "Orario non disponibile" : "Hours unavailable",
       pillTesto: it ? "Orario n.d." : "Hours n/a",
@@ -118,9 +140,11 @@ export function statoImpiantiOra(live, nowMs = Date.now(), lingua = "it") {
     attiviOra: false,
     fuoriOrario: false,
     inOrario: false,
+    chiusuraLive: false,
+    motivoChiusura: null,
     orario,
     etichettaStato: it ? "Stazione chiusa" : "Resort closed",
-    pillTesto: null,
+    pillTesto: it ? "Impianti chiusi" : "Lifts closed",
   };
 }
 
@@ -128,16 +152,17 @@ export function statoApertura(linee, live, nowMs = Date.now()) {
   const stato = new Map();
   const lista = live && Array.isArray(live.impianti) ? live.impianti : [];
   const orarioGenerale = live?.orarioImpianti || null;
+  const stazioneChiusa = !live || live.chiusuraLive === true || live.stazioneAperta === false;
   for (const l of linee) {
     let attivo = false;
-    if (l.sigla && lista.length) {
+    if (!stazioneChiusa && l.sigla && lista.length) {
       let u = lista.find((x) => x.sigla === l.sigla);
       if (!u && l.nome) {
         const k = normalizzaNomeImpianto(l.nome);
         const cand = lista.filter((x) => normalizzaNomeImpianto(x.nome) === k && (!x.tipo || x.tipo === l.tipo));
         if (cand.length === 1) u = cand[0];
       }
-      attivo = impiantoInMovimento(u, orarioGenerale, nowMs);
+      attivo = impiantoInMovimento(u, orarioGenerale, nowMs, live);
     }
     stato.set(l.id, attivo);
   }

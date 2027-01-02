@@ -265,3 +265,40 @@ test("statoImpiantiOra: etichette IT/EN coerenti dentro e fuori orario", () => {
   assert.equal(chiusa.attiviOra, false);
   assert.equal(chiusa.etichettaStato, "Stazione chiusa");
 });
+
+test("chiusuraLive alle 10:30 Roma del 2/1/2027: tutti gli impianti fermi e pillola chiusa", () => {
+  const ora1030 = Date.parse("2027-01-02T09:30:00Z"); // 10:30 Europe/Rome
+  const liveChiuso = {
+    stazioneAperta: false,
+    chiusuraLive: true,
+    motivoChiusura: "IMPIANTI CHIUSI CAUSA METEO AVVERSO.",
+    orarioImpianti: "08:30 – 16:00",
+    impiantiAperti: 0,
+    impiantiTotali: 14,
+    impianti: [
+      { sigla: "A", nome: "Seggiovia Campo Felice", tipo: "seggiovia", aperto: true }, // anche se per assurdo aperto:true, chiusuraLive ferma tutto
+      { sigla: "B", nome: "Seggiovia Cisterna", tipo: "seggiovia", aperto: false },
+    ],
+  };
+  assert.equal(impiantoInMovimento(liveChiuso.impianti[0], liveChiuso.orarioImpianti, ora1030, liveChiuso), false);
+  assert.equal(impiantoInMovimento({ ...liveChiuso.impianti[0], chiusuraLive: true }, liveChiuso.orarioImpianti, ora1030), false);
+
+  const linee = [
+    { id: "cf", sigla: "A", nome: "Seggiovia Campo Felice", tipo: "seggiovia" },
+    { id: "ci", sigla: "B", nome: "Seggiovia Cisterna", tipo: "seggiovia" },
+  ];
+  const mappa = statoApertura(linee, liveChiuso, ora1030);
+  assert.equal(mappa.get("cf"), false);
+  assert.equal(mappa.get("ci"), false);
+
+  const stIt = statoImpiantiOra(liveChiuso, ora1030, "it");
+  assert.equal(stIt.attiviOra, false);
+  assert.equal(stIt.chiusuraLive, true);
+  assert.equal(stIt.pillTesto, "Impianti chiusi");
+  assert.equal(stIt.motivoChiusura, "IMPIANTI CHIUSI CAUSA METEO AVVERSO.");
+
+  const stEn = statoImpiantiOra(liveChiuso, ora1030, "en");
+  assert.equal(stEn.attiviOra, false);
+  assert.equal(stEn.chiusuraLive, true);
+  assert.equal(stEn.pillTesto, "Lifts closed");
+});

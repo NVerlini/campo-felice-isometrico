@@ -17,7 +17,9 @@ export function neveNaturaleAttiva(neveSat, meteo) {
 
 export function pisteApertePresenti(impianti) {
   if (!impianti) return false;
-  if (typeof impianti.pisteAperte === "number") return impianti.pisteAperte > 0;
+  if (typeof impianti.pisteAperte === "number" && impianti.pisteAperte > 0) return true;
+  if (impianti.chiusuraLive && typeof impianti.pisteAperteBollettino === "number" && impianti.pisteAperteBollettino > 0) return true;
+  if (typeof impianti.pisteAperte === "number") return false;
   if (Array.isArray(impianti.piste)) {
     return impianti.piste.some((p) => Boolean(p?.aperta));
   }

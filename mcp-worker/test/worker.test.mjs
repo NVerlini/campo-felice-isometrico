@@ -1,6 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseImpiantiHtml, parsePisteHtml } from "../src/impianti.mjs";
+import {
+  parseImpiantiHtml,
+  parsePisteHtml,
+  parseLiveNewsHtml,
+  combinaBollettinoELiveNews,
+  ottieniImpianti,
+  rispostaImpianti,
+  resetCacheImpianti,
+  TTL_IMPIANTI_MS,
+  URL_IMPIANTI,
+  URL_PISTE,
+  URL_HOME,
+} from "../src/impianti.mjs";
 import { creaServer, MAX_CORPO_BYTE } from "../src/index.mjs";
 
 const FIXTURE_IMPIANTI = `
@@ -122,4 +134,109 @@ test("Worker /mcp: initialize, tools/list e tools/call", async () => {
   const callParcoJ = await callParco.json();
   assert.equal(callParcoJ.result.isError, false);
   assert.match(callParcoJ.result.structuredContent.parco, /Sirente-Velino/);
+});
+
+const makeHomeLiveNews = (innerHtml) => `
+  <section class="section section-md bg-gray-4">
+    <div class="container">
+      <h3>Live News</h3>
+      <div class="owl-carousel">
+        <article class="quote-lisa">
+          <div class="quote-lisa-body">
+            <div class="quote-lisa-text">${innerHtml}</div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+`;
+
+const MS_2_GEN_2027_1030 = Date.parse("2027-01-02T09:30:00Z"); // 10:30 Europe/Rome
+
+test("Live News: chiusura oggi (2 gennaio 2027) prevale sul bollettino impianti", () => {
+  const htmlHome = makeHomeLiveNews("<p>SABATO 2 GENNAIO 2027</p><p>IMPIANTI CHIUSI CAUSA METEO AVVERSO.</p>");
+  const ln = parseLiveNewsHtml(htmlHome, MS_2_GEN_2027_1030);
+  assert.equal(ln.chiusuraAttiva, true);
+  assert.equal(ln.dataAvviso, "2027-01-02");
+  assert.match(ln.motivoChiusura, /IMPIANTI CHIUSI CAUSA METEO AVVERSO/i);
+
+  const parsedImp = parseImpiantiHtml(FIXTURE_IMPIANTI);
+  const piste = parsePisteHtml(FIXTURE_PISTE);
+  const res = combinaBollettinoELiveNews(parsedImp, piste, ln);
+  assert.equal(res.stazioneAperta, false);
+  assert.equal(res.chiusuraLive, true);
+  assert.equal(res.statoTesto, "Chiuso");
+  assert.equal(res.impiantiAperti, 0);
+  assert.equal(res.pisteAperte, 0);
+  assert.equal(res.pisteAperteBollettino, 6);
+  assert.equal(res.statoBollettino, "Aperto");
+  assert.ok(res.impianti.every((i) => i.aperto === false && i.stato === "CHIUSO"));
+  assert.ok(res.piste.every((p) => p.aperta === false && p.stato === "CHIUSA"));
+});
+
+test("Live News: avviso di ieri o di domani NON chiude oggi", () => {
+  const ieri = parseLiveNewsHtml(
+    makeHomeLiveNews("<p>VENERDÌ 1 GENNAIO 2027</p><p>IMPIANTI CHIUSI CAUSA METEO AVVERSO.</p>"),
+    MS_2_GEN_2027_1030,
+  );
+  assert.equal(ieri.chiusuraAttiva, false);
+
+  const domani = parseLiveNewsHtml(
+    makeHomeLiveNews("<p>DOMENICA 3 GENNAIO 2027</p><p>IMPIANTI CHIUSI PER GARA.</p>"),
+    MS_2_GEN_2027_1030,
+  );
+  assert.equal(domani.chiusuraAttiva, false);
+
+  const domaniParola = parseLiveNewsHtml(
+    makeHomeLiveNews("<p>DOMANI IMPIANTI CHIUSI PER MANUTENZIONE.</p>"),
+    MS_2_GEN_2027_1030,
+  );
+  assert.equal(domaniParola.chiusuraAttiva, false);
+});
+
+test("Live News: avviso generico o falso positivo orario NON chiude gli impianti", () => {
+  const gara = parseLiveNewsHtml(
+    makeHomeLiveNews("<p>SABATO 2 GENNAIO 2027</p><p>Trofeo sci alpino in programma sulla pista Aquila.</p>"),
+    MS_2_GEN_2027_1030,
+  );
+  assert.equal(gara.chiusuraAttiva, false);
+  assert.match(gara.avvisoLive, /Trofeo sci alpino/i);
+
+  const orarioFalsoPositivo = parseLiveNewsHtml(
+    makeHomeLiveNews("<p>SABATO 2 GENNAIO 2027</p><p>Orario chiusura impianti 16:00. Chiusura iscrizioni gara ore 12:00.</p>"),
+    MS_2_GEN_2027_1030,
+  );
+  assert.equal(orarioFalsoPositivo.chiusuraAttiva, false);
+});
+
+test("ottieniImpianti: fallback pulito se la home fallisce, TTL 5 min e cache-control 180s", async () => {
+  assert.equal(TTL_IMPIANTI_MS, 5 * 60_000);
+  resetCacheImpianti();
+  const fakeFetch = async (url) => {
+    if (url === URL_IMPIANTI) return new Response(FIXTURE_IMPIANTI, { status: 200 });
+    if (url === URL_PISTE) return new Response(FIXTURE_PISTE, { status: 200 });
+    if (url === URL_HOME) throw new Error("timeout home");
+    return new Response("not found", { status: 404 });
+  };
+  const dati = await ottieniImpianti({ fetchFn: fakeFetch, oraMs: MS_2_GEN_2027_1030, bypassCache: true });
+  assert.equal(dati.stazioneAperta, true);
+  assert.equal(dati.chiusuraLive, false);
+  assert.equal(dati.impiantiAperti, 6);
+
+  resetCacheImpianti();
+  const fakeFetchChiuso = async (url) => {
+    if (url === URL_IMPIANTI) return new Response(FIXTURE_IMPIANTI, { status: 200 });
+    if (url === URL_PISTE) return new Response(FIXTURE_PISTE, { status: 200 });
+    if (url === URL_HOME) {
+      return new Response(makeHomeLiveNews("<p>SABATO 2 GENNAIO 2027</p><p>IMPIANTI CHIUSI CAUSA METEO AVVERSO.</p>"), { status: 200 });
+    }
+    return new Response("not found", { status: 404 });
+  };
+  const res = await rispostaImpianti({ fetchFn: fakeFetchChiuso, oraMs: MS_2_GEN_2027_1030, bypassCache: true }, {});
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("cache-control"), "public, max-age=180");
+  const body = await res.json();
+  assert.equal(body.stazioneAperta, false);
+  assert.equal(body.chiusuraLive, true);
+  assert.equal(body.impiantiAperti, 0);
 });

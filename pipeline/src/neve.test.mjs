@@ -141,3 +141,12 @@ test("Parser EXIF GPS di foto-campo.mjs legge lat, lon e direzione bussola", () 
   assert.equal(gps.lon, 13.46);
   assert.equal(gps.headingDeg, 180);
 });
+
+test("chiusuraLive per meteo avverso conserva neve-reale se le piste nel bollettino sono innevate", () => {
+  const stagione = scegliStagioneMappa({
+    neveSat: { innevata: false, dataOsservazione: "2027-01-01" },
+    impianti: { stazioneAperta: false, chiusuraLive: true, pisteAperte: 0, pisteAperteBollettino: 4 },
+    tile: { urlNeve: "tiles-neve/", urlNeveReale: "tiles-neve-reale/" },
+  });
+  assert.equal(stagione, "neve-reale");
+});

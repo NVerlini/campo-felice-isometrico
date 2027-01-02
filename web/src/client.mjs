@@ -216,6 +216,14 @@ async function avvia() {
   let webcamAttiva = null;
   let meteoLive = null;
   let impiantiLive = null;
+  let ultimoAggiornamentoImpiantiMs = 0;
+  const INTERVALLO_IMPIANTI_MS = 5 * 60 * 1000;
+  const escapeHtml = (s) =>
+    String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
   let neveSatLive = null;
   let climaCaricato = false;
   let climaDati = null;
@@ -372,7 +380,12 @@ async function avvia() {
   }
   window.addEventListener("pageshow", ridisegnaMappa);
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) ridisegnaMappa();
+    if (!document.hidden) {
+      ridisegnaMappa();
+      if (Date.now() - ultimoAggiornamentoImpiantiMs >= INTERVALLO_IMPIANTI_MS) {
+        aggiornaSoloImpianti();
+      }
+    }
   });
 
   function nascondiPin(btn) {
@@ -828,8 +841,17 @@ async function avvia() {
     const orariEl = document.getElementById("scheda-orari");
     if (orariEl) {
       const orario = l.orari || (l.gruppo === "stazione" ? impiantiLive?.orarioImpianti : null);
-      if (orario) {
-        const oraImp = l.gruppo === "stazione" && impiantiLive ? statoImpiantiOra(impiantiLive, Date.now(), lingua) : null;
+      const oraImp = l.gruppo === "stazione" && impiantiLive ? statoImpiantiOra(impiantiLive, Date.now(), lingua) : null;
+      if (oraImp?.chiusuraLive) {
+        const motivo = oraImp.motivoChiusura;
+        const nota = lingua === "en"
+          ? (motivo ? `Lifts closed today · Official notice: "${motivo}"` : "Lifts closed today")
+          : (motivo ? `Impianti chiusi oggi · Avviso ufficiale: "${motivo}"` : "Impianti chiusi oggi");
+        orariEl.textContent = orario
+          ? (lingua === "en" ? "Lifts hours: " : "Orario impianti: ") + orario + " · " + nota
+          : nota;
+        orariEl.hidden = false;
+      } else if (orario) {
         const suffisso = oraImp?.fuoriOrario ? " · " + oraImp.etichettaStato : "";
         orariEl.textContent = (lingua === "en" ? "Lifts hours: " : "Orario impianti: ") + orario + suffisso;
         orariEl.hidden = false;
@@ -1063,6 +1085,7 @@ async function avvia() {
     const it = lingua === "it";
     const statoEl = document.getElementById("meteo-impianti-stato");
     const orarioEl = document.getElementById("meteo-impianti-orario");
+    const avvisoEl = document.getElementById("meteo-impianti-avviso");
     const pillEl = document.getElementById("meteo-imp-pill");
     const guidaBox = document.getElementById("guida-impianti-box");
 
@@ -1084,13 +1107,35 @@ async function avvia() {
           orarioEl.hidden = true;
         }
       }
+      let testoAvviso = "";
+      if (oraImp.chiusuraLive) {
+        const motivo = oraImp.motivoChiusura;
+        testoAvviso = it
+          ? (motivo ? `Impianti chiusi oggi · Avviso ufficiale: "${motivo}"` : "Impianti chiusi oggi.")
+          : (motivo ? `Lifts closed today · Official notice: "${motivo}"` : "Lifts closed today.");
+      } else if (impiantiLive.avvisoLive) {
+        testoAvviso = (it ? "Avviso ufficiale: " : "Official notice: ") + impiantiLive.avvisoLive;
+      }
+      if (avvisoEl) {
+        if (testoAvviso) {
+          avvisoEl.textContent = testoAvviso;
+          avvisoEl.classList.toggle("chiuso", Boolean(oraImp.chiusuraLive));
+          avvisoEl.hidden = false;
+        } else {
+          avvisoEl.hidden = true;
+        }
+      }
       const rigaOrarioGuida = impiantiLive.orarioImpianti
-        ? `<p style="margin-top:4px"><strong>${it ? "Orario impianti:" : "Lifts hours:"}</strong> ${impiantiLive.orarioImpianti}</p>`
+        ? `<p style="margin-top:4px"><strong>${it ? "Orario impianti:" : "Lifts hours:"}</strong> ${escapeHtml(impiantiLive.orarioImpianti)}</p>`
+        : "";
+      const rigaAvvisoGuida = testoAvviso
+        ? `<p class="meteo-avviso${oraImp.chiusuraLive ? " chiuso" : ""}">${escapeHtml(testoAvviso)}</p>`
         : "";
       guidaBox.innerHTML = `
         <h3>${it ? "Stato impianti e piste live" : "Live lifts & slopes"}</h3>
-        <p>${statoEl.textContent}</p>
+        <p>${escapeHtml(statoEl.textContent)}</p>
         ${rigaOrarioGuida}
+        ${rigaAvvisoGuida}
         <p style="margin-top:6px"><a href="https://www.campofelice.it/ita/impianti.php" target="_blank" rel="noopener noreferrer">${it ? "Dettaglio ufficiale su campofelice.it ↗" : "Official details on campofelice.it ↗"}</a></p>
       `;
     } else {
@@ -1099,6 +1144,7 @@ async function avvia() {
         : "Check the live official bulletin on campofelice.it.";
       pillEl.hidden = true;
       if (orarioEl) orarioEl.hidden = true;
+      if (avvisoEl) avvisoEl.hidden = true;
       guidaBox.innerHTML = `
         <h3>${it ? "Comprensorio sciistico Campo Felice" : "Campo Felice Ski Resort"}</h3>
         <p>${it ? "15 impianti di risalita e 44 tracciati piste mappati su OpenStreetMap tra i 1.420 m di Brecciara e i 2.060 m di Monte Rotondo." : "15 ski lifts and 44 mapped slopes on OpenStreetMap from Brecciara (1,420 m) to Monte Rotondo (2,060 m)."}</p>
@@ -1592,6 +1638,7 @@ async function avvia() {
       neveSatLive = satNeve;
     }
     if (imp && typeof imp.impiantiAperti === "number") {
+      ultimoAggiornamentoImpiantiMs = Date.now();
       impiantiLive = imp;
       animazioneImpianti?.impostaLive(imp);
     }
@@ -1689,8 +1736,28 @@ async function avvia() {
   setInterval(aggiornaLuceEOrario, 1000);
   disegnaValanghe();
   aggiornaPannelloTimbri();
+  async function aggiornaSoloImpianti() {
+    if (!WORKER_API) return;
+    try {
+      const r = await fetch(WORKER_API + "/api/impianti");
+      if (!r.ok) return;
+      const imp = await r.json();
+      if (imp && typeof imp.impiantiAperti === "number") {
+        ultimoAggiornamentoImpiantiMs = Date.now();
+        impiantiLive = imp;
+        animazioneImpianti?.impostaLive(imp);
+        aggiornaStagioneMappa();
+        aggiornaBoxImpianti();
+        if (selezionato && selezionato.gruppo === "stazione") apriScheda(selezionato, false);
+      }
+    } catch { /* mantieni ultimo stato noto */ }
+  }
+
   caricaDatiLive();
   setInterval(caricaDatiLive, 15 * 60 * 1000);
+  setInterval(() => {
+    if (document.visibilityState === "visible") aggiornaSoloImpianti();
+  }, INTERVALLO_IMPIANTI_MS);
 }
 
 avvia().catch((err) => console.error("Errore avvio viewer:", err));
