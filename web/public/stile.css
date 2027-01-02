@@ -1655,3 +1655,21 @@ textarea,
 /* Polish timbri grado + mobile safe bottom padding */
 .timbri-grado { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 #timbri .timbri-corpo { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+
+/* --- Nuove API open data: allerte, luna, sismicità, incendi, carburanti --- */
+.allerte-box, .luna-box, .terremoti-box, .incendi-box { font-size: 12.5px; }
+.allerta-lista { display: flex; flex-direction: column; gap: 5px; margin: 4px 0 6px; }
+.allerta-pill { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 7px; border-left: 3.5px solid currentColor; text-decoration: none; font-size: 12px; line-height: 1.3; }
+.allerta-pill strong { font-weight: 700; }
+.allerta-pill .allerta-val { opacity: 0.85; font-size: 11px; margin-left: auto; }
+.open-link { display: inline-block; margin-top: 3px; font-size: 11.5px; color: inherit; opacity: 0.82; text-decoration: underline; }
+.luna-riga { margin: 2px 0 0; font-size: 12.5px; line-height: 1.35; }
+.terremoti-lista { list-style: none; padding: 0; margin: 4px 0 5px; display: flex; flex-direction: column; gap: 4px; }
+.terremoti-lista li a { color: inherit; text-decoration: none; font-size: 12px; line-height: 1.3; display: block; }
+.terremoti-lista li a:hover { text-decoration: underline; }
+.incendi-badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 6px; font-weight: 700; font-size: 12px; }
+.carburanti-lista { list-style: none; padding: 0; margin: 6px 0; display: flex; flex-direction: column; gap: 6px; }
+.carburanti-item { padding: 6px 8px; border-radius: 7px; background: rgba(15,23,42,0.05); font-size: 12.5px; line-height: 1.35; }
+.carburanti-item .carb-testa { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; }
+.carburanti-item .carb-prezzi { margin-top: 2px; font-variant-numeric: tabular-nums; }
+.carburanti-item .carb-meta { font-size: 11px; opacity: 0.72; margin-top: 1px; }

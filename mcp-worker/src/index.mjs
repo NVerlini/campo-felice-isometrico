@@ -11,6 +11,10 @@ import { rispostaWebcam, rispostaWebcamImg } from "./webcam.mjs";
 import { rispostaNeve } from "./neve.mjs";
 import { rispostaClima } from "./clima.mjs";
 import { rispostaValanghe } from "./valanghe.mjs";
+import { rispostaAllerte } from "./allerte.mjs";
+import { rispostaTerremoti } from "./terremoti.mjs";
+import { rispostaIncendi } from "./incendi.mjs";
+import { rispostaCarburanti } from "./carburanti.mjs";
 
 const CORS = {
   "access-control-allow-origin": "*",
@@ -77,6 +81,10 @@ export function metadati() {
       neve: "/api/neve",
       clima: "/api/clima",
       valanghe: "/api/valanghe",
+      allerte: "/api/allerte",
+      terremoti: "/api/terremoti",
+      incendi: "/api/incendi",
+      carburanti: "/api/carburanti",
     },
   };
 }
@@ -154,6 +162,18 @@ export function creaServer({ fetchFn = (...a) => fetch(...a), base = SITO, cache
     }
     if (url.pathname === "/api/valanghe" || url.pathname === "/api/valanghe/") {
       return gestisciGetApi(request, () => rispostaValanghe({ fetchFn, cache }, CORS));
+    }
+    if (url.pathname === "/api/allerte" || url.pathname === "/api/allerte/") {
+      return gestisciGetApi(request, () => rispostaAllerte({ fetchFn }, CORS));
+    }
+    if (url.pathname === "/api/terremoti" || url.pathname === "/api/terremoti/") {
+      return gestisciGetApi(request, () => rispostaTerremoti({ fetchFn }, CORS));
+    }
+    if (url.pathname === "/api/incendi" || url.pathname === "/api/incendi/") {
+      return gestisciGetApi(request, () => rispostaIncendi({ fetchFn }, CORS));
+    }
+    if (url.pathname === "/api/carburanti" || url.pathname === "/api/carburanti/") {
+      return gestisciGetApi(request, () => rispostaCarburanti({ fetchFn }, CORS));
     }
     if (url.pathname === "/mcp") {
       if (request.method !== "POST") return new Response(null, { status: 405, headers: { allow: "POST, OPTIONS", ...CORS } });

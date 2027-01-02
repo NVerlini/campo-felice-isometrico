@@ -1,0 +1,52 @@
+# Workflow pronto per l'aggiornamento automatico della neve reale da Sentinel-2 L2A.
+#
+# COME ATTIVARLO SU GITHUB IN 1 CLICK:
+# 1. Apri il repository NVerlini/campo-felice-isometrico su GitHub.
+# 2. Crea un nuovo file in ".github/workflows/aggiorna-neve-sentinel2.yml"
+#    (Add file -> Create new file) e incolla questo contenuto.
+# 3. Salva su "main": il workflow girerà automaticamente ogni 2 giorni alle 07:30 UTC
+#    (08:30/09:30 ora italiana) ed è eseguibile anche manualmente da Actions -> Run workflow.
+#
+# Nota: questo file è tenuto in docs/workflows/ così i push con token senza permesso "workflow"
+# non vengono bloccati.
+
+name: Aggiorna neve Sentinel-2
+
+on:
+  schedule:
+    - cron: "30 7 */2 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  aggiorna-neve:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Installa dipendenze
+        run: npm ci
+
+      - name: Scarica ultima scena Sentinel-2 serena e rigenera la maschera neve
+        run: npm run neve:s2
+
+      - name: Verifica se la neve è cambiata e pubblica
+        run: |
+          if git status --porcelain web/public/tiles-neve-reale web/public/dati | grep -q .; then
+            git config user.name "Nicola Verlini"
+            git config user.email "nicolaverlini@yahoo.it"
+            git add web/public/tiles-neve-reale web/public/dati
+            git commit -m "Aggiorna maschera neve Sentinel-2"
+            git push
+          else
+            echo "Nessuna nuova scena Sentinel-2 serena da pubblicare."
+          fi

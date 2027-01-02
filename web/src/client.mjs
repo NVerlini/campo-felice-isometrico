@@ -15,6 +15,8 @@ import { baseTilePerStagione, scegliStagioneMappa, testoFonteSentinel2 } from ".
 import { urlAria, leggiAria, riepilogoAria } from "./aria.mjs";
 import { testoNeveNaturale } from "./neve.mjs";
 import { preparaValangheUi } from "./valanghe.mjs";
+import { valutaCieloNotturno } from "./luna.mjs";
+import { preparaAllerteUi, preparaTerremotiUi, preparaIncendiUi, preparaCarburantiUi } from "./open-live.mjs";
 import { riepilogoQuota, direzioneVento } from "./quota.mjs";
 import { svgProfilo, creaGpx, nomeFileGpx, formatTempo } from "./sentieri-profilo.mjs";
 import { CHIAVE_TIMBRI, TIMBRI_CF, gradoTimbri, trovaTimbroPerLuogo, trovaTimbroPerSentiero, esitoTimbro, formattaDistanza, testoCondivisioneTimbri, svgIconaTimbro } from "./timbri.mjs";
@@ -230,6 +232,10 @@ async function avvia() {
   let soleLive = null;
   let ariaLive = null;
   let valangheLive = null;
+  let allerteLive = null;
+  let terremotiLive = null;
+  let incendiLive = null;
+  let carburantiLive = null;
   let quotaLive = null;
   let sentieroSelezionato = null;
   let timbroAttivo = null;
@@ -1265,6 +1271,11 @@ async function avvia() {
     aggiornaLuceEOrario();
     aggiornaTestoMeteo();
     disegnaValanghe();
+    disegnaAllerte();
+    disegnaLuna();
+    disegnaTerremoti();
+    disegnaIncendi();
+    disegnaCarburanti();
     disegnaQuota();
     disegnaAria();
     disegnaClima();
@@ -1446,6 +1457,83 @@ async function avvia() {
   }
 
 
+
+  function disegnaAllerte() {
+    const box = document.getElementById("allerte-box");
+    if (!box) return;
+    const a = preparaAllerteUi(allerteLive, lingua);
+    const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    if (!a.disponibile) {
+      box.innerHTML = `<h3>${esc(a.titolo)}</h3><p class="meteo-linea"><a class="open-link" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.testoVuoto)} ↗</a></p>`;
+      return;
+    }
+    if (!a.attive.length) {
+      box.innerHTML = `<h3>${esc(a.titolo)}</h3><p class="meteo-linea">${esc(a.testoVuoto)} · <a class="open-link" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">MeteoAlarm ↗</a></p>`;
+      return;
+    }
+    const pills = a.attive.slice(0, 4).map((x) =>
+      `<a class="allerta-pill" style="background:${x.bg};color:${x.fg};border-left-color:${x.bd}" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><strong>${esc(x.etichettaLivello)} · ${esc(x.fenomeno)}</strong>${x.validita ? `<span class="allerta-val">${esc(x.validita)}</span>` : ""}</a>`
+    ).join("");
+    box.innerHTML = `<h3>${esc(a.titolo)}</h3><div class="allerta-lista">${pills}</div><a class="open-link" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.linkTesto)}</a>`;
+  }
+
+  function disegnaLuna() {
+    const box = document.getElementById("luna-box");
+    if (!box) return;
+    const nuv = meteoLive?.piana?.cloud_cover;
+    const l = valutaCieloNotturno(Date.now(), typeof nuv === "number" ? nuv : null, lingua);
+    const titolo = lingua === "en" ? "Night sky & moon" : "Cielo notturno e luna";
+    box.innerHTML = `<h3>${titolo}</h3><p class="luna-riga">${l.rigaBreve}</p>`;
+  }
+
+  function disegnaTerremoti() {
+    const box = document.getElementById("terremoti-box");
+    if (!box) return;
+    const s = preparaTerremotiUi(terremotiLive, lingua);
+    const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    if (!s.disponibile) {
+      box.innerHTML = `<h3>${esc(s.titolo)}</h3><p class="meteo-linea"><a class="open-link" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.testoVuoto)} ↗</a></p>`;
+      return;
+    }
+    if (!s.eventi.length) {
+      box.innerHTML = `<h3>${esc(s.titolo)}</h3><p class="meteo-linea">${esc(s.testoVuoto)} · <a class="open-link" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">INGV ↗</a></p>`;
+      return;
+    }
+    const items = s.eventi.slice(0, 4).map((e) =>
+      `<li><a href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">${esc(e.riga)} ↗</a></li>`
+    ).join("");
+    box.innerHTML = `<h3>${esc(s.titolo)}</h3><ul class="terremoti-lista">${items}</ul><a class="open-link" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.linkTesto)}</a>`;
+  }
+
+  function disegnaIncendi() {
+    const box = document.getElementById("incendi-box");
+    if (!box) return;
+    const f = preparaIncendiUi(incendiLive, lingua);
+    const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    if (!f.disponibile || !f.elevato) {
+      box.hidden = true;
+      box.innerHTML = "";
+      return;
+    }
+    box.hidden = false;
+    box.innerHTML = `<h3>${esc(f.titolo)}</h3><p class="meteo-linea"><span class="incendi-badge" style="background:${f.bg};color:${f.fg}">${esc(f.etichetta)}${f.valoreTxt ? " · " + esc(f.valoreTxt) : ""}</span></p><a class="open-link" href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(f.linkTesto)}</a>`;
+  }
+
+  function disegnaCarburanti() {
+    const box = document.getElementById("carburanti-box");
+    if (!box) return;
+    const c = preparaCarburantiUi(carburantiLive, lingua);
+    const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    if (!c.disponibile) {
+      box.innerHTML = `<h4>${esc(c.titolo)}</h4><p class="meteo-linea"><a class="open-link" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(c.linkTesto)}</a></p>`;
+      return;
+    }
+    const items = c.impianti.map((imp) =>
+      `<li class="carburanti-item"><div class="carb-testa"><span>${esc(imp.nome)}</span>${imp.distanzaTxt ? `<span>${esc(imp.distanzaTxt)}</span>` : ""}</div><div class="carb-prezzi">${esc(imp.prezziTxt)}</div>${imp.dataTxt ? `<div class="carb-meta">${esc(imp.dataTxt)}</div>` : ""}</li>`
+    ).join("");
+    box.innerHTML = `<h4>${esc(c.titolo)}</h4><ul class="carburanti-lista">${items}</ul><p class="aria-fonte">${esc(c.fonte)} · <a class="open-link" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(c.linkTesto)}</a></p>`;
+  }
+
   function disegnaValanghe() {
     const box = document.getElementById("valanghe-box");
     if (!box) return;
@@ -1608,7 +1696,7 @@ async function avvia() {
   }
 
   async function caricaDatiLive() {
-    const uPiana = `https://api.open-meteo.com/v1/forecast?latitude=${CENTRO_CAMPO_FELICE.lat}&longitude=${CENTRO_CAMPO_FELICE.lon}&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m,snow_depth&daily=sunrise,sunset&timezone=Europe%2FRome&forecast_days=1`;
+    const uPiana = `https://api.open-meteo.com/v1/forecast?latitude=${CENTRO_CAMPO_FELICE.lat}&longitude=${CENTRO_CAMPO_FELICE.lon}&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m,snow_depth,cloud_cover&daily=sunrise,sunset&timezone=Europe%2FRome&forecast_days=1`;
     const uQuota = `https://api.open-meteo.com/v1/forecast?latitude=${MONTE_ROTONDO.lat}&longitude=${MONTE_ROTONDO.lon}&elevation=${MONTE_ROTONDO.quotaM}&current=temperature_2m,wind_speed_10m,snow_depth&hourly=freezing_level_height,wind_speed_10m,wind_gusts_10m,wind_direction_10m,snowfall&timezone=Europe%2FRome&forecast_days=2`;
     const uAria = urlAria(CENTRO_CAMPO_FELICE.lat, CENTRO_CAMPO_FELICE.lon);
 
@@ -1621,11 +1709,19 @@ async function avvia() {
       jobs.push(fetch(WORKER_API + "/api/neve").then((r) => r.ok ? r.json() : null).catch(() => null));
       jobs.push(fetch(WORKER_API + "/api/impianti").then((r) => r.ok ? r.json() : null).catch(() => null));
       jobs.push(fetch(WORKER_API + "/api/valanghe").then((r) => r.ok ? r.json() : null).catch(() => null));
+      jobs.push(fetch(WORKER_API + "/api/allerte").then((r) => r.ok ? r.json() : null).catch(() => null));
+      jobs.push(fetch(WORKER_API + "/api/terremoti").then((r) => r.ok ? r.json() : null).catch(() => null));
+      jobs.push(fetch(WORKER_API + "/api/incendi").then((r) => r.ok ? r.json() : null).catch(() => null));
+      jobs.push(fetch(WORKER_API + "/api/carburanti").then((r) => r.ok ? r.json() : null).catch(() => null));
     }
 
-    const [piana, quota, aria, satNeve, imp, valanghe] = await Promise.all(jobs);
+    const [piana, quota, aria, satNeve, imp, valanghe, allerte, terremoti, incendi, carburanti] = await Promise.all(jobs);
     if (quota?.hourly) quotaLive = riepilogoQuota(quota.hourly);
     if (valanghe && typeof valanghe.disponibile === "boolean") valangheLive = valanghe;
+    if (allerte && typeof allerte.disponibile === "boolean") allerteLive = allerte;
+    if (terremoti && typeof terremoti.disponibile === "boolean") terremotiLive = terremoti;
+    if (incendi && typeof incendi.disponibile === "boolean") incendiLive = incendi;
+    if (carburanti && typeof carburanti.disponibile === "boolean") carburantiLive = carburanti;
     if (piana?.daily?.sunrise?.[0] && piana?.daily?.sunset?.[0]) {
       soleLive = { alba: piana.daily.sunrise[0], tramonto: piana.daily.sunset[0] };
       aggiornaLuceEOrario();
@@ -1647,6 +1743,11 @@ async function avvia() {
     aggiornaTestoMeteo();
     disegnaAria();
     disegnaValanghe();
+    disegnaAllerte();
+    disegnaLuna();
+    disegnaTerremoti();
+    disegnaIncendi();
+    disegnaCarburanti();
     disegnaQuota();
     if (selezionato) apriScheda(selezionato, false);
   }
@@ -1735,6 +1836,11 @@ async function avvia() {
   aggiornaLuceEOrario();
   setInterval(aggiornaLuceEOrario, 1000);
   disegnaValanghe();
+    disegnaAllerte();
+    disegnaLuna();
+    disegnaTerremoti();
+    disegnaIncendi();
+    disegnaCarburanti();
   aggiornaPannelloTimbri();
   async function aggiornaSoloImpianti() {
     if (!WORKER_API) return;
