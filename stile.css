@@ -624,6 +624,21 @@ button {
   background: rgba(185, 28, 28, 0.12);
   color: #991b1b;
 }
+.meteo-avviso {
+  margin-top: 5px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.05);
+  color: var(--testo);
+  font-size: 12px;
+  line-height: 1.38;
+}
+.meteo-avviso.chiuso {
+  background: rgba(185, 28, 28, 0.09);
+  border-left: 3px solid #b91c1c;
+  color: #7f1d1d;
+  font-weight: 500;
+}
 #meteo-dettagli {
   max-height: min(68vh, 480px);
   overflow-y: auto;
